@@ -148,7 +148,7 @@
     <div id="단계표시" class="확인"></div>
     <form id="품의서" onsubmit="return false">
       <div class="단계" data-단계="1">
-        <h3>증빙 올리기 <span class="확인">(영수증·세금계산서·이체확인증 — 사진을 찍거나 파일 선택, 없으면 [다음])</span></h3>
+        <h3>증빙 올리기 <span class="확인">(영수증·세금계산서·이체확인증 — 사진을 찍거나 파일 선택, 없으면 [다음]. 사진마다 종류·항목을 골라 두면 '기타·미분류'로 남지 않습니다)</span></h3>
         <input type="file" id="증빙선택" multiple accept="image/jpeg,image/png,application/pdf" onchange="증빙고르기(this)">
         <div id="증빙고른목록"></div>
         <p class="확인" id="증빙수정안내" hidden>이미 올린 증빙은 저장 후 '내 문서' 카드에서 고칠 수 있습니다. 여기서 고른 파일은 새로 추가됩니다.</p>
@@ -578,6 +578,19 @@
         const 칸 = document.getElementById('증빙고른목록');
         칸.replaceChildren(...선택증빙.map((f, i) => {
           const 줄 = 요소('div', f.name);
+          // 올릴 때 종류·항목을 고르면 파일 이름 추측 대신 그 값이 쓰인다(휴대폰 사진은 이름에 단서가 없어 늘 기타·미분류였음)
+          const 고르기 = (목록, 처음글, 값, 저장) => {
+            const 칸 = document.createElement('select'); 칸.style.cssText = 'font-size:13px;margin:0;width:auto';
+            칸.append(new Option(처음글, ''));
+            목록.forEach((x) => 칸.append(new Option(x, x, false, x === 값)));
+            칸.onchange = () => 저장(칸.value);
+            return 칸;
+          };
+          줄.style.flexWrap = 'wrap';
+          줄.append(
+            고르기(['영수증', '이체확인증', '카드전표', '세금계산서', '거래명세서', '견적서', '기타'], '종류 선택', f.종류선택, (v) => { f.종류선택 = v; }),
+            고르기(계정목록현재, '항목 선택', f.계정선택, (v) => { f.계정선택 = v; })
+          );
           const 빼기 = 요소('button', '빼기'); 빼기.type = 'button'; 빼기.style.margin = '0'; 빼기.style.padding = '2px 10px';
           빼기.onclick = () => { 선택증빙.splice(i, 1); 증빙고른목록그리기(); };
           줄.append(빼기);
@@ -634,7 +647,7 @@
               while (대기.length) {
                 const f = 대기.shift();
                 const 데이터 = await new Promise((완료, 실패) => { const r = new FileReader(); r.onload = () => 완료(String(r.result).split(',')[1]); r.onerror = 실패; r.readAsDataURL(f); });
-                const 결과 = await 서버보내기('증빙추가', [번호, { 이름: f.name, 형식: f.type, 데이터 }]);
+                const 결과 = await 서버보내기('증빙추가', [번호, { 이름: f.name, 형식: f.type, 데이터, 종류: f.종류선택 || '', 계정: f.계정선택 || '' }]);
                 if (!증빙목록 || 결과.length > 증빙목록.length) 증빙목록 = 결과;
                 알림(`증빙 올리는 중 ${++끝}/${선택증빙.length}`);
               }
