@@ -8,7 +8,7 @@
   const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const SCALE = ["전혀 그렇지 않다", "그렇지 않다", "그렇다", "매우 그렇다"];
-  const S = { screen: "loading", data: null, saving: {} };
+  const S = { screen: "loading", data: null, saving: {}, round: {} };
 
   async function api(payload) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
@@ -27,8 +27,8 @@
       '<button class="btn btn-primary btn-block" onclick="location.reload()">다시 시도하기</button></div>';
   }
 
-  function adaptRow(p, factor) {
-    const cur = p.scores ? p.scores[factor] : null;
+  function adaptRow(p, factor, scores) {
+    const cur = scores ? scores[factor] : null;
     return '<div class="adapt-row"><span class="adapt-label">' + e(factor) + '</span><div class="adapt-opts">' +
       SCALE.map((label, i) => '<label title="' + e(label) + '"><input type="radio" name="adapt-' + e(p.code) + '-' + e(factor) + '" value="' + i + '" ' + (cur === i ? "checked" : "") + '>' + i + '</label>').join("") +
       '</div></div>';
@@ -93,14 +93,26 @@
       '</div><div class="save-msg" id="plan-msg-' + e(p.code) + '"></div></div>';
   }
 
+  // 코칭 멘트: 회차를 고르고 실제 코칭한 날짜를 적어요. 이미 쓴 회차를 고르면 내용이 채워져 있고, 저장하면 덮어써요.
+  function commentForm(p) {
+    const cs = p.comments || [], maxR = cs.reduce((m, c) => Math.max(m, c.round || 0), 0);
+    const r = S.round[p.code] || (cs.length ? cs[0].round || 1 : 1);
+    const ex = cs.find(c => c.round === r);
+    const today = new Date(), td = today.getFullYear() + "-" + ("0" + (today.getMonth() + 1)).slice(-2) + "-" + ("0" + today.getDate()).slice(-2);
+    const opts = []; for (let n = 1; n <= Math.max(6, maxR + 1, r); n++) opts.push('<option value="' + n + '"' + (n === r ? " selected" : "") + '>' + n + '회차' + (cs.some(c => c.round === n) ? " ✓ 작성함" : "") + '</option>');
+    return '<div class="adapt-block"><p class="adapt-title">코칭 멘트 · 일경험 적응도 관찰 (0=전혀 그렇지 않다 ~ 3=매우 그렇다)</p>' +
+      '<div class="form-row" style="margin:0 0 8px"><select id="round-' + e(p.code) + '" data-roundpick="' + e(p.code) + '" style="flex:none;min-width:150px">' + opts.join("") + '</select>' +
+      '<label class="coach-meta">코칭 날짜 <input type="date" id="cdate-' + e(p.code) + '" value="' + e(ex ? ex.date : td) + '"></label></div>' +
+      S.data.factors.map(f => adaptRow(p, f, ex ? ex.scores : null)).join("") + '</div>' +
+      '<textarea placeholder="이 회차 코칭 멘트를 남겨주세요." data-code="' + e(p.code) + '">' + e(ex ? ex.comment : "") + '</textarea>';
+  }
+
   function participantCard(p) {
     return '<div class="coach-card" id="p-' + e(p.code) + '">' +
       '<div class="coach-top"><b>' + e(p.code) + ' · ' + e(p.name) + '</b><span class="chip ' + (p.met ? "ok" : "watch") + '">' + p.thisWeekHours + 'h / ' + (p.weeklyMinHours || 6) + 'h' + (p.met ? " 충족" : "") + '</span></div>' +
       '<div class="coach-meta">단계: ' + e(p.stage) + (p.pendingCount ? ' · 인증 대기 ' + p.pendingCount + '건' : '') + '</div>' +
       planBlock(p) + planVsActual(p.plan, p.history) + attendBlock(p) +
-      '<div class="adapt-block"><p class="adapt-title">이번 주 일경험 적응도 관찰 (0=전혀 그렇지 않다 ~ 3=매우 그렇다)</p>' +
-      S.data.factors.map(f => adaptRow(p, f)).join("") + '</div>' +
-      '<textarea placeholder="이번 주 코멘트를 남겨주세요." data-code="' + e(p.code) + '">' + e(p.comment) + '</textarea>' +
+      commentForm(p) +
       '<button class="btn btn-ghost btn-sm coach-save" data-code="' + e(p.code) + '">저장</button>' +
       '<div class="save-msg" id="msg-' + e(p.code) + '"></div>' +
       '</div>';
@@ -172,7 +184,7 @@
     const cards = cur ? sel + participantCard(cur) : (ps.length ? sel : '<p class="empty">담당하고 있는 참여자가 없어요.</p>');
     return '<div class="brand"><b>일경험 코치 화면</b><span>' + e(d.coachName) + ' 코치님</span></div>' +
       pdfSection() +
-      '<p class="muted">이번 주(' + e(d.weekStart) + ' 시작) 기준이에요.</p>' + cards;
+      cards;
   }
 
   function render() {
@@ -188,6 +200,7 @@
   app.addEventListener("change", ev => {
     if (ev.target.id === "bizPick") { S.biz = ev.target.value; S.code = null; render(); }
     else if (ev.target.id === "partPick") { S.code = ev.target.value; render(); }
+    else if (ev.target.dataset && ev.target.dataset.roundpick) { S.round[ev.target.dataset.roundpick] = Number(ev.target.value); render(); }
   });
 
   function bind() {
@@ -223,13 +236,17 @@
       if (!picked) { msg.textContent = "적응도 4개 항목을 모두 골라주세요."; return; }
       scores[f] = Number(picked.value);
     }
+    const round = Number(document.getElementById("round-" + code).value), date = document.getElementById("cdate-" + code).value;
+    if (!date) { msg.textContent = "코칭 날짜를 입력해 주세요."; return; }
     msg.textContent = "저장하는 중…";
     try {
       if (!DEMO) {
-        const r = await api({ action: "coachComment", token, code, weekStart: S.data.weekStart, comment, scores });
+        const r = await api({ action: "coachComment", token, code, round, date, comment, scores });
         if (!r.ok) throw new Error(r.error || "fail");
+        S.round[code] = round;
+        await load(); // 저장한 내용이 목록에 반영되게 다시 불러와요
       }
-      msg.textContent = "저장했어요.";
+      const m2 = document.getElementById("msg-" + code); if (m2) m2.textContent = "저장했어요.";
     } catch (err) {
       msg.textContent = "저장하지 못했어요. 다시 시도해 주세요.";
     }

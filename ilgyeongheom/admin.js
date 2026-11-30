@@ -91,7 +91,7 @@
       '<div class="form-row" style="margin:0"><span class="coach-meta">개별 주 기준시간</span><input id="mh-' + e(p.code) + '" type="number" min="0" step="0.5" value="' + (p.minOverride || "") + '" placeholder="사업 기준(' + e(p.weeklyMinHours) + ')" style="flex:none;width:130px"><input id="mr-' + e(p.code) + '" value="' + e(p.minReason || "") + '" placeholder="사유(필수) 예: 건강 사정으로 주당 활동 제한" style="flex:1;min-width:200px"><button class="btn btn-ghost btn-sm" data-setmin="' + e(p.code) + '">저장</button></div>' +
       '<div class="form-row" style="margin:0"><span class="coach-meta">담당 코치</span><select id="coach-' + e(p.code) + '" style="flex:none;min-width:150px"><option value="__none">(미지정)</option>' +
         ((S.data.coaches || []).map(c => '<option value="' + e(c.name) + '"' + (c.name === p.coach ? " selected" : "") + '>' + e(c.name) + '</option>').join("")) + '</select><button class="btn btn-ghost btn-sm" data-onecoach="' + e(p.code) + '">지정</button></div>' +
-      planChip(p.planStatus) + planBlock(p) + planVsActual(p.plan, p.history) + pendingBlock(p) + historyBlock(p) + ledgerBlock(p) + payBlock(p) +
+      planChip(p.planStatus) + planBlock(p) + commentsBlock(p) + planVsActual(p.plan, p.history) + pendingBlock(p) + historyBlock(p) + ledgerBlock(p) + payBlock(p) +
       '<div><button class="btn btn-ghost btn-sm" data-sendlink="' + e(p.code) + '" data-who="part">참여자 링크 문자 보내기</button> <button class="btn btn-ghost btn-sm" data-copy="' + e(p.link) + '">🔗 링크 복사</button> <button class="btn btn-ghost btn-sm" data-delpart="' + e(p.code) + '" data-name="' + e(p.name) + '">🗑 이 참여자 삭제</button></div>' +
       '</div>';
   }
@@ -136,6 +136,14 @@
     return '<div class="coach-meta" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><b>' + e(h.date) + '</b> ' + (name ? e(name) + ' ' : "") + e(h.type) + ' · ' + e(h.timeIn) + '~' + e(h.timeOut) + ' (' + e(h.hours) + '시간) ' +
       '<span class="chip ' + STATE_CHIP[h.state] + '">' + h.state + (h.at ? " " + e(h.at) : "") + '</span>' +
       (h.place ? ' · ' + e(h.place) : "") + (h.job ? '<br>직무: ' + e(h.job) : "") + (h.reason ? '<br>반려 사유: ' + e(h.reason) : "") + '</div>';
+  }
+  // 코치가 회차별로 남긴 코칭 멘트(시트 [주간 코치보고])를 참여자 화면에서 바로 봐요.
+  function commentsBlock(p) {
+    const cs = p.comments || [];
+    return '<details class="plan-block"' + (cs.length ? " open" : "") + '><summary>코칭 멘트 ' + cs.length + '건</summary>' +
+      (cs.length ? cs.map(c => '<div class="coach-meta" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><b>' + (c.round ? c.round + '회차 · ' : "") + e(c.date) + '</b> · 적응도 ' + e(c.avg) +
+        ' (' + Object.keys(c.scores || {}).map(f => e(f) + ' ' + (c.scores[f] == null ? "-" : c.scores[f])).join(" · ") + ')<br><span style="white-space:pre-wrap">' + e(c.comment) + '</span></div>').join("") : '<div class="coach-meta">아직 코치가 남긴 멘트가 없어요.</div>') +
+      '</details>';
   }
   function historyBlock(p) {
     const hs = p.history || [];
