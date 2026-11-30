@@ -591,6 +591,11 @@
             고르기(['영수증', '이체확인증', '카드전표', '세금계산서', '거래명세서', '견적서', '기타'], '종류 선택', f.종류선택, (v) => { f.종류선택 = v; }),
             고르기(계정목록현재, '항목 선택', f.계정선택, (v) => { f.계정선택 = v; })
           );
+          // 이름·내용을 자유롭게 적는 칸(예: 서울→용인 출장 KTX). 증빙 카드의 '내용'과 출력물 증빙 쪽에 그대로 쓰인다
+          const 내용칸 = document.createElement('input'); 내용칸.type = 'text'; 내용칸.maxLength = 50; 내용칸.placeholder = '내용 직접 입력(예: 서울→용인 출장 교통비)';
+          내용칸.value = f.내용입력 || ''; 내용칸.style.cssText = 'font-size:13px;margin:0;flex:1;min-width:180px';
+          내용칸.oninput = () => { f.내용입력 = 내용칸.value; };
+          줄.append(내용칸);
           const 빼기 = 요소('button', '빼기'); 빼기.type = 'button'; 빼기.style.margin = '0'; 빼기.style.padding = '2px 10px';
           빼기.onclick = () => { 선택증빙.splice(i, 1); 증빙고른목록그리기(); };
           줄.append(빼기);
@@ -647,7 +652,7 @@
               while (대기.length) {
                 const f = 대기.shift();
                 const 데이터 = await new Promise((완료, 실패) => { const r = new FileReader(); r.onload = () => 완료(String(r.result).split(',')[1]); r.onerror = 실패; r.readAsDataURL(f); });
-                const 결과 = await 서버보내기('증빙추가', [번호, { 이름: f.name, 형식: f.type, 데이터, 종류: f.종류선택 || '', 계정: f.계정선택 || '' }]);
+                const 결과 = await 서버보내기('증빙추가', [번호, { 이름: f.name, 형식: f.type, 데이터, 종류: f.종류선택 || '', 계정: f.계정선택 || '', 내용: f.내용입력 || '' }]);
                 if (!증빙목록 || 결과.length > 증빙목록.length) 증빙목록 = 결과;
                 알림(`증빙 올리는 중 ${++끝}/${선택증빙.length}`);
               }
