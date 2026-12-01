@@ -103,12 +103,14 @@
     });
   }
 
+  // 날짜(YYYY-MM-DD)의 요일 한 글자 — 기록 목록에서 날짜 옆에 보여줘요
+  function dow(d) { const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? "일월화수목금토"[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] : ""; }
   // 2026-12-01: 체크인 기록을 월별로 접어서 보여줘요(가장 최근 달만 펼쳐 둬요). 펼침 상태는 화면을 다시 그려도 기억해요.
   function recentList(st) {
     if (!st.recent.length) return '<details class="panel fold"><summary><h3>내 체크인 기록</h3></summary><p class="empty">아직 체크인 기록이 없어요.</p></details>';
     const months = [], by = {};
     st.recent.forEach((r, i) => { const m = String(r.date).slice(0, 7); if (!by[m]) { by[m] = []; months.push(m); } by[m].push([r, i]); });
-    const item = (r, i) => '<div class="list-item"><div class="list-top"><b>' + e(r.date) + ' · ' + e(r.type) + ' (' + e(r.hours) + '시간)</b>' +
+    const item = (r, i) => '<div class="list-item"><div class="list-top"><b>' + e(r.date) + '(' + dow(r.date) + ') · ' + e(r.type) + ' (' + e(r.hours) + '시간)</b>' +
       '<span class="chip ' + (r.verified ? "ok" : r.rejectReason ? "care" : "muted") + '">' + (r.verified ? "인증됨" : r.rejectReason ? "반려됨" : "인증 대기") + '</span></div>' +
       (r.rejectReason ? '<p class="err">반려 사유: ' + e(r.rejectReason) + '</p>' : '') +
       (r.verified ? '' : '<div class="row-actions"><button class="btn ' + (r.rejectReason ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-redo="' + i + '">' + (r.rejectReason ? '이 날짜 다시 작성하기' : '✎ 수정하기') + '</button>' +
