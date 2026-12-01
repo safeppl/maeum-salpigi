@@ -75,7 +75,7 @@
       '<div class="field"><label>오늘의 기분</label><div class="choices">' +
       MOODS.map(m => '<label><input type="radio" name="f-mood" value="' + m + '" ' + (f.mood === m ? "checked" : "") + '>' + m + '</label>').join("") +
       '</div></div>' +
-      '<div class="field"><label>오늘 소감</label><span class="hint">오늘 있었던 일이나 느낀 점을 적어주세요. 관리자가 확인해요.</span><textarea id="f-note">' + e(f.note) + '</textarea></div>' +
+      '<div class="field"><label>오늘 소감</label><span class="hint">오늘 한 일에 대한 느낀점을 적어주세요.</span><textarea id="f-note">' + e(f.note) + '</textarea></div>' +
       (S.err ? '<p class="err">' + e(S.err) + '</p>' : '') +
       '<button class="btn btn-primary btn-block" id="f-submit" ' + (S.sending ? "disabled" : "") + '>' + (S.sending ? "보내는 중…" : "체크인 제출하기") + '</button>' +
       '</div></div>';
