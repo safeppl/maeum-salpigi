@@ -60,3 +60,11 @@
 .fold summary::after { content: "눌러서 보기 ▾"; font-size: 13px; color: var(--muted, #888); }
 .fold[open] summary::after { content: "접기 ▴"; }
 .fold[open] summary { margin-bottom: 8px; }
+
+/* 2026-12-01: 체크인 기록 월별 접기 + 수정·삭제 버튼 줄 */
+details.mfold { border-top: 1px solid rgba(128,128,128,.25); padding: 6px 0; }
+details.mfold > summary { cursor: pointer; padding: 6px 0; }
+.row-actions { display: flex; gap: 8px; margin: 6px 0; }
+.fold details.mfold > summary { justify-content: flex-start; gap: 8px; margin-bottom: 0; }
+.fold details.mfold > summary::after { content: "▾"; margin-left: auto; }
+.fold details.mfold[open] > summary::after { content: "▴"; }

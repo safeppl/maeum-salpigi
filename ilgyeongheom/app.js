@@ -14,10 +14,11 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
+  const DISPLAY_MIN = { "도봉구": 10 };
   const MOODS = ["힘들었다", "즐거웠다", "할만했다", "유익했다"];
   const S = { screen: "loading", status: null,
     form: { date: todayStr(), type: "출근", timeIn: "", timeOut: "", location: "", task: "", mood: "", note: "" },
-    photo: null, photoName: "", sending: false, err: "",
+    photo: null, photoName: "", sending: false, err: "", open: {},
     planForm: { goal: "", startDate: "", endDate: "", location: "", content: "", weeklyHours: "" },
     planSending: false, planErr: "", view: "", gsending: false, gerr: "" };
 
@@ -44,18 +45,22 @@
   }
 
   function kpis(st) {
-    const left = Math.max(0, st.weeklyMinHours - st.thisWeekHours);
+    // 2026-12-01: 도봉은 안내 문구를 '총 75시간 중 주 최소 10시간'으로 보여줘요(표시만 바뀌고 보상금 계산 기준은 그대로예요).
+    const dMin = DISPLAY_MIN[st.biz] || st.weeklyMinHours;
+    const left = Math.max(0, dMin - st.thisWeekHours);
     return '<div class="kpis">' +
       '<div class="kpi"><small>이번 주 (월~일)</small><b>' + st.thisWeekHours + 'h</b></div>' +
-      '<div class="kpi' + (left > 0 ? ' alert' : '') + '"><small>주 최소 ' + st.weeklyMinHours + '시간</small><b>' + (left > 0 ? left + 'h 남음' : '충족') + '</b></div>' +
+      '<div class="kpi' + (left > 0 ? ' alert' : '') + '"><small>' + (st.totalCapHours > 0 ? '총 ' + st.totalCapHours + '시간 중 ' : '') + '주 최소 ' + dMin + '시간</small><b>' + (left > 0 ? left + 'h 남음' : '충족') + '</b></div>' +
       '<div class="kpi"><small>이번 달 예상 보상금</small><b style="font-size:18px">' + won(st.monthEstimate) + '</b></div>' +
       '</div>';
   }
 
   function checkinForm() {
     const f = S.form;
-    return '<div class="panel"><h3>오늘 체크인</h3><div class="form">' +
-      '<div class="field"><label>날짜</label><input type="date" id="f-date" value="' + e(f.date) + '" max="' + todayStr() + '"></div>' +
+    return '<div class="panel"><h3>' + (S.editing ? '체크인 수정' : '오늘 체크인') + '</h3>' +
+      (S.editing ? '<div class="banner"><b>' + e(S.editing.date) + ' 기록을 고치는 중이에요.</b> 이전 내용이 채워져 있어요. 바꿀 부분만 고쳐서 제출하세요. 제출하면 다시 인증 대기가 돼요.<br><button class="btn btn-ghost btn-sm" id="f-edit-cancel">수정 취소</button></div>' : '') +
+      '<div class="form">' +
+      '<div class="field"><label>날짜</label><input type="date" id="f-date" value="' + e(f.date) + '" max="' + todayStr() + '"' + (S.editing ? ' readonly' : '') + '></div>' +
       '<div class="field"><label>활동</label><div class="choices">' +
       ["출근", "교육"].map(t => '<label><input type="radio" name="f-type" value="' + t + '" ' + (f.type === t ? "checked" : "") + '>' + t + '</label>').join("") +
       '</div></div>' +
@@ -63,7 +68,7 @@
       '<div class="field"><label>출근 시각</label><input type="time" id="f-in" value="' + e(f.timeIn) + '"></div>' +
       '<div class="field"><label>퇴근 시각</label><input type="time" id="f-out" value="' + e(f.timeOut) + '"></div>' +
       '<div class="field"><label>오늘 한 일</label><textarea id="f-task" placeholder="오늘 맡은 일이 무엇이었는지 적어주세요">' + e(f.task) + '</textarea></div>' +
-      '<div class="field"><label>사진 인증</label><span class="hint">오늘 활동 모습이나 결과물 사진을 한 장 올려주세요.</span>' +
+      '<div class="field"><label>사진 인증</label><span class="hint">' + (S.editing && S.editing.hasPhoto ? '이미 올린 사진이 있어요. 그대로 두려면 비워 두고, 바꾸려면 새로 올려 주세요.' : '오늘 활동 모습이나 결과물 사진을 한 장 올려주세요.') + '</span>' +
       '<input type="file" id="f-photo" accept="image/*">' +
       (S.photoName ? '<span class="hint">선택됨: ' + e(S.photoName) + '</span>' : '') + '</div>' +
       '<div class="field"><label>오늘의 기분</label><div class="choices">' +
@@ -97,14 +102,25 @@
     });
   }
 
+  // 2026-12-01: 체크인 기록을 월별로 접어서 보여줘요(가장 최근 달만 펼쳐 둬요). 펼침 상태는 화면을 다시 그려도 기억해요.
   function recentList(st) {
-    if (!st.recent.length) return '<details class="panel fold"><summary><h3>최근 체크인</h3></summary><p class="empty">아직 체크인 기록이 없어요.</p></details>';
-    const rows = st.recent.map((r, i) => '<div class="list-item"><div class="list-top"><b>' + e(r.date) + ' · ' + e(r.type) + ' (' + e(r.hours) + '시간)</b>' +
+    if (!st.recent.length) return '<details class="panel fold"><summary><h3>내 체크인 기록</h3></summary><p class="empty">아직 체크인 기록이 없어요.</p></details>';
+    const months = [], by = {};
+    st.recent.forEach((r, i) => { const m = String(r.date).slice(0, 7); if (!by[m]) { by[m] = []; months.push(m); } by[m].push([r, i]); });
+    const item = (r, i) => '<div class="list-item"><div class="list-top"><b>' + e(r.date) + ' · ' + e(r.type) + ' (' + e(r.hours) + '시간)</b>' +
       '<span class="chip ' + (r.verified ? "ok" : r.rejectReason ? "care" : "muted") + '">' + (r.verified ? "인증됨" : r.rejectReason ? "반려됨" : "인증 대기") + '</span></div>' +
-      (r.rejectReason ? '<p class="err">반려 사유: ' + e(r.rejectReason) + '</p><button class="btn btn-primary btn-sm" data-redo="' + i + '">이 날짜 다시 작성하기</button>' : '') +
+      (r.rejectReason ? '<p class="err">반려 사유: ' + e(r.rejectReason) + '</p>' : '') +
+      (r.verified ? '' : '<div class="row-actions"><button class="btn ' + (r.rejectReason ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-redo="' + i + '">' + (r.rejectReason ? '이 날짜 다시 작성하기' : '✎ 수정하기') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-del="' + i + '">🗑 삭제</button></div>') +
       '<p class="list-note">' + e(r.location || "—") + (r.mood ? " · " + e(r.mood) : "") + '</p>' +
-      '<p class="list-note">' + e(r.note || "—") + '</p></div>').join("");
-    return '<details class="panel fold"><summary><h3>최근 체크인</h3></summary>' + rows + '</details>';
+      '<p class="list-note">' + e(r.note || "—") + '</p></div>';
+    const body = months.map((m, k) => {
+      const hrs = Math.round(by[m].reduce((x, y) => x + (Number(y[0].hours) || 0), 0) * 100) / 100;
+      const open = S.open[m] !== undefined ? S.open[m] : k === 0;
+      return '<details class="mfold" data-m="' + m + '"' + (open ? " open" : "") + '><summary><b>' + Number(m.slice(5)) + '월</b> <span class="muted">' + by[m].length + '건 · ' + hrs + '시간</span></summary>' +
+        by[m].map(x => item(x[0], x[1])).join("") + '</details>';
+    }).join("");
+    return '<details class="panel fold" data-m="_all"' + (S.open._all ? " open" : "") + '><summary><h3>내 체크인 기록 (' + st.recent.length + '건)</h3></summary>' + body + '</details>';
   }
 
   function payList(st) {
@@ -136,7 +152,7 @@
   function planForm(plan) {
     const f = S.planForm;
     return '<div class="panel"><h3>활동 계획서 작성</h3>' +
-      (plan && plan.status === "반려" ? '<div class="banner warn"><b>코치님이 반려했어요.</b><br>' + e(plan.comment || "") + '</div>' : "") +
+      (plan && plan.status === "반려" ? '<div class="banner warn"><b>코치님이 반려했어요.</b><br>' + e(plan.comment || "") + '<br><small>이전에 쓴 내용이 그대로 채워져 있어요. 고칠 부분만 수정해서 다시 제출하세요.</small></div>' : "") +
       '<div class="form">' +
       '<div class="field"><label>활동 목표</label><textarea id="p-goal" placeholder="이 일경험을 통해 이루고 싶은 것을 적어주세요">' + e(f.goal) + '</textarea></div>' +
       '<div class="field"><label>활동 시작일</label><input type="date" id="p-start" value="' + e(f.startDate) + '"></div>' +
@@ -307,9 +323,24 @@
     document.querySelectorAll("button[data-redo]").forEach(b => b.addEventListener("click", () => {
       const r = S.status.recent[Number(b.dataset.redo)];
       S.form = { date: r.date, type: r.type || "출근", timeIn: r.timeIn || "", timeOut: r.timeOut || "", location: r.location || "", task: r.task || "", mood: r.mood || "", note: r.note || "" };
+      S.editing = { date: r.date, hasPhoto: !!r.hasPhoto }; S.photo = null; S.photoName = "";
       S.err = ""; render();
       const d = document.getElementById("f-date"); if (d) d.scrollIntoView({ behavior: "smooth", block: "center" });
     }));
+    document.querySelectorAll("details[data-m]").forEach(d => d.addEventListener("toggle", ev => { if (ev.target === d) S.open[d.dataset.m] = d.open; }));
+    document.querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", async () => {
+      const r = S.status.recent[Number(b.dataset.del)];
+      if (!confirm(r.date + " 체크인 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return;
+      b.disabled = true;
+      try {
+        const res = await api({ action: "deleteCheckin", token, date: r.date });
+        if (!res.ok) throw new Error(res.error || "fail");
+        if (S.editing && S.editing.date === r.date) { S.editing = null; S.form = { date: todayStr(), type: "출근", timeIn: "", timeOut: "", location: "", task: "", mood: "", note: "" }; S.photo = null; S.photoName = ""; }
+        await load();
+      } catch (err) { b.disabled = false; alert(err.message === "verified_locked" ? "이미 인증된 기록은 삭제할 수 없어요. 코치님께 말씀해 주세요." : "삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+    }));
+    const fcancel = document.getElementById("f-edit-cancel");
+    if (fcancel) fcancel.addEventListener("click", () => { S.editing = null; S.form = { date: todayStr(), type: "출근", timeIn: "", timeOut: "", location: "", task: "", mood: "", note: "" }; S.photo = null; S.photoName = ""; S.err = ""; render(); });
     const pbtn = document.getElementById("p-submit");
     if (pbtn) pbtn.addEventListener("click", submitPlan);
     const popen = document.getElementById("plan-open");
@@ -387,23 +418,23 @@
     if (!location) { S.err = "활동 장소를 적어주세요."; render(); return; }
     if (!task) { S.err = "오늘 한 일을 적어주세요."; render(); return; }
     if (!mood) { S.err = "오늘의 기분을 골라주세요."; render(); return; }
-    if (!S.photo) { S.err = "사진을 한 장 올려주세요."; render(); return; }
+    if (!S.photo && !(S.editing && S.editing.hasPhoto)) { S.err = "사진을 한 장 올려주세요."; render(); return; }
     if (!note) { S.err = "오늘 소감을 적어주세요."; render(); return; }
 
     S.err = ""; S.sending = true; S.form = { date, type, timeIn, timeOut, location, task, mood, note }; render();
     try {
       let photoBase64 = "";
-      if (!DEMO) photoBase64 = await resizePhoto(S.photo, 1280);
+      if (!DEMO && S.photo) photoBase64 = await resizePhoto(S.photo, 1280);
       if (DEMO) { await new Promise(r => setTimeout(r, 400)); }
       else {
         const r = await api({ action: "checkin", token, date, timeIn, timeOut, type, location, task, mood, note, photo: photoBase64 });
         if (!r.ok) throw new Error(r.error || "fail");
       }
       S.form = { date: todayStr(), type: "출근", timeIn: "", timeOut: "", location: "", task: "", mood: "", note: "" };
-      S.photo = null; S.photoName = "";
+      S.photo = null; S.photoName = ""; S.editing = null;
       await load();
     } catch (err) {
-      S.err = "저장하지 못했어요. 다시 시도해 주세요.";
+      S.err = err.message === "verified_locked" ? "이미 인증된 기록은 고칠 수 없어요. 고쳐야 하면 코치님께 말씀해 주세요." : "저장하지 못했어요. 다시 시도해 주세요.";
       S.sending = false; render();
     }
   }

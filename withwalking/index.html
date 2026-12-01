@@ -126,6 +126,8 @@
   </div>
 
   <button id="submit">보고서 제출하기</button>
+  <button type="button" id="draftSave" style="background:#fff;color:var(--teal);border:1px solid var(--teal);margin-top:8px">임시저장</button>
+  <p class="muted" id="draftMsg" style="margin:4px 0 0">쓰는 중인 내용은 이 휴대폰(브라우저)에 자동으로 임시저장돼요. 사진과 서명은 저장되지 않아 제출 전에 다시 올려 주세요.</p>
   <div id="msg"></div>
 </div>
 <div id="done" style="display:none">보고서를 제출했어요. 수고 많으셨어요!</div>
@@ -326,6 +328,7 @@ post({ action: 'myInfo', token }).then(res => {
   };
   sel.onchange = fillRound;
   if (sel.options.length) fillRound();
+  restoreDraft();
   if (!res.participants.length) { document.getElementById('msg').textContent = '아직 배정된 참여자가 없어요.'; document.getElementById('submit').disabled = true; }
 });
 
@@ -469,6 +472,59 @@ function resetSign() {
   resetSign();
 })();
 
+// 2026-12-01: 임시저장 — 쓰는 중인 내용을 이 브라우저(localStorage)에 자동 저장해서 새로고침·연결 지연이 있어도 안 사라져요.
+// 사진·서명은 저장하지 않아요(제출 전 다시). 새 보고서 작성 중에만 저장하고, 제출이 끝나면 지워요. 서버에는 올라가지 않아요.
+const DRAFT_KEY = 'ww_draft_' + token;
+let draftReady = false;
+function draftRead_() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return null; } }
+function draftCollect_() {
+  const d = { v: {}, acts: [], reasons: {}, scale: scaleVals, finalize: document.getElementById('finalize').checked, at: Date.now() };
+  document.querySelectorAll('#app input[id], #app textarea[id], #app select[id]').forEach(el => {
+    if (el.type === 'file' || el.type === 'checkbox' || el.id === 'signPad') return;
+    d.v[el.id] = el.value;
+  });
+  d.acts = [...document.querySelectorAll('.faceAct:checked')].map(cb => cb.value);
+  document.querySelectorAll('.faceReason').forEach(t => { d.reasons[t.dataset.act] = t.value; });
+  return d;
+}
+function draftSave_(manual) {
+  if (!draftReady || editing) return;
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draftCollect_())); } catch (e) { if (manual) document.getElementById('draftMsg').textContent = '임시저장을 하지 못했어요(브라우저 저장 공간 문제).'; return; }
+  const t = new Date(), hm = t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0');
+  document.getElementById('draftMsg').textContent = '✓ ' + hm + ' 임시저장됨 (사진·서명은 저장되지 않아요)';
+}
+function draftClear_() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+function restoreDraft() {
+  const d = draftRead_();
+  if (d && d.v && !editing) {
+    // 참여자·회차를 먼저 맞춘 뒤 나머지를 채워요
+    ['code', 'round'].forEach(id => { const el = document.getElementById(id); if (el && d.v[id] && [...el.options].some(o => o.value === d.v[id])) el.value = d.v[id]; });
+    Object.keys(d.v).forEach(id => { if (id === 'code' || id === 'round') return; const el = document.getElementById(id); if (el) el.value = d.v[id]; });
+    document.querySelectorAll('.faceAct').forEach(cb => { cb.checked = (d.acts || []).indexOf(cb.value) >= 0; });
+    document.querySelectorAll('.faceReason').forEach(t => { t.value = (d.reasons || {})[t.dataset.act] || ''; });
+    document.getElementById('finalize').checked = !!d.finalize;
+    SCALE_ITEMS.forEach(([key]) => {
+      const level = d.scale && d.scale[key];
+      scaleVals[key] = SCALE_LEVELS.indexOf(level) >= 0 ? level : null;
+      const el = document.querySelector('.scale[data-for="' + key + '"]');
+      if (el) [...el.children].forEach(b => b.classList.toggle('sel', !!level && b.textContent.indexOf(level) === 0));
+    });
+    syncReasonBoxes(); syncFinalize();
+    const opt = document.getElementById('code').selectedOptions[0]; applyTerms(opt ? opt.dataset.biz : '');
+    [['faceDate', 'faceDayHint'], ['remote1Date', 'remote1DayHint'], ['remote2Date', 'remote2DayHint']].forEach(([a, b]) => { document.getElementById(b).textContent = dayOf(document.getElementById(a).value); });
+    const t = new Date(d.at);
+    document.getElementById('draftMsg').innerHTML = '✓ 이전에 쓰던 내용을 불러왔어요 (' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + ' 저장). 사진·서명은 다시 해 주세요. <button type="button" id="draftDel" style="width:auto;display:inline;padding:2px 8px;margin:0;font-size:12px">임시저장 지우고 새로 쓰기</button>';
+    document.getElementById('draftDel').onclick = () => { if (confirm('임시저장한 내용을 지우고 처음부터 쓸까요?')) { draftClear_(); location.reload(); } };
+  }
+  draftReady = true;
+}
+let draftTimer = null;
+['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, e => {
+  if (!draftReady || editing || !e.target || !e.target.closest || !e.target.closest('#formCard, #app .card')) return;
+  clearTimeout(draftTimer); draftTimer = setTimeout(() => draftSave_(false), 600);
+}));
+document.getElementById('draftSave').onclick = () => draftSave_(true);
+
 document.getElementById('submit').onclick = async () => {
   const btn = document.getElementById('submit');
   const msg = document.getElementById('msg');
@@ -556,6 +612,7 @@ document.getElementById('submit').onclick = async () => {
   }
   finish();
   if (res.ok) {
+    draftClear_(); draftReady = false; // 제출 성공 → 임시저장 삭제
     post({ action: 'savePdf', token, code: form.code }).catch(() => {}); // PDF 보관은 응답 뒤에 따로(기다리지 않음)
     document.getElementById('app').style.display = 'none';
     const done = document.getElementById('done');
