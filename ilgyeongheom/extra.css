@@ -68,3 +68,4 @@ details.mfold > summary { cursor: pointer; padding: 6px 0; }
 .fold details.mfold > summary { justify-content: flex-start; gap: 8px; margin-bottom: 0; }
 .fold details.mfold > summary::after { content: "▾"; margin-left: auto; }
 .fold details.mfold[open] > summary::after { content: "▴"; }
+.ci-photo { display: block; max-width: 100%; max-height: 320px; margin-top: 6px; border-radius: 8px; }

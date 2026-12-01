@@ -18,7 +18,7 @@
   const MOODS = ["힘들었다", "즐거웠다", "할만했다", "유익했다"];
   const S = { screen: "loading", status: null,
     form: { date: todayStr(), type: "출근", timeIn: "", timeOut: "", location: "", task: "", mood: "", note: "" },
-    photo: null, photoName: "", sending: false, err: "", open: {},
+    photo: null, photoName: "", sending: false, err: "", open: {}, photos: {},
     planForm: { goal: "", startDate: "", endDate: "", location: "", content: "", weeklyHours: "" },
     planSending: false, planErr: "", view: "", gsending: false, gerr: "" };
 
@@ -51,7 +51,8 @@
     return '<div class="kpis">' +
       '<div class="kpi"><small>이번 주 (월~일)</small><b>' + st.thisWeekHours + 'h</b></div>' +
       '<div class="kpi' + (left > 0 ? ' alert' : '') + '"><small>' + (st.totalCapHours > 0 ? '총 ' + st.totalCapHours + '시간 중 ' : '') + '주 최소 ' + dMin + '시간</small><b>' + (left > 0 ? left + 'h 남음' : '충족') + '</b></div>' +
-      '<div class="kpi"><small>이번 달 예상 보상금</small><b style="font-size:18px">' + won(st.monthEstimate) + '</b></div>' +
+      '<div class="kpi"><small>지금까지 예상 보상금</small><b style="font-size:18px">' + won(st.unpaidAmount != null ? st.unpaidAmount : st.monthEstimate) + '</b>' +
+        (st.paidAmount > 0 ? '<small style="display:block;margin-top:2px">쌓인 ' + won(st.accruedAmount) + ' 중 ' + won(st.paidAmount) + ' 지급됨</small>' : '') + '</div>' +
       '</div>';
   }
 
@@ -113,7 +114,10 @@
       (r.verified ? '' : '<div class="row-actions"><button class="btn ' + (r.rejectReason ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-redo="' + i + '">' + (r.rejectReason ? '이 날짜 다시 작성하기' : '✎ 수정하기') + '</button>' +
         '<button class="btn btn-ghost btn-sm" data-del="' + i + '">🗑 삭제</button></div>') +
       '<p class="list-note">' + e(r.location || "—") + (r.mood ? " · " + e(r.mood) : "") + '</p>' +
-      '<p class="list-note">' + e(r.note || "—") + '</p></div>';
+      '<p class="list-note">' + e(r.note || "—") + '</p>' +
+      (r.hasPhoto ? (S.photos[r.date] === "loading" ? '<p class="list-note">사진 불러오는 중…</p>'
+        : S.photos[r.date] ? '<img class="ci-photo" src="' + S.photos[r.date] + '" alt="제출한 사진">'
+        : '<button class="btn btn-ghost btn-sm" data-photo="' + e(r.date) + '">📷 제출한 사진 보기</button>') : '<p class="list-note">사진 없음</p>') + '</div>';
     const body = months.map((m, k) => {
       const hrs = Math.round(by[m].reduce((x, y) => x + (Number(y[0].hours) || 0), 0) * 100) / 100;
       const open = S.open[m] !== undefined ? S.open[m] : k === 0;
@@ -328,6 +332,15 @@
       const d = document.getElementById("f-date"); if (d) d.scrollIntoView({ behavior: "smooth", block: "center" });
     }));
     document.querySelectorAll("details[data-m]").forEach(d => d.addEventListener("toggle", ev => { if (ev.target === d) S.open[d.dataset.m] = d.open; }));
+    document.querySelectorAll("button[data-photo]").forEach(b => b.addEventListener("click", async () => {
+      const d = b.dataset.photo; S.photos[d] = "loading"; render();
+      try {
+        const res = await api({ action: "checkinPhoto", token, date: d });
+        if (!res.ok) throw new Error(res.error || "fail");
+        S.photos[d] = res.photo;
+      } catch (err) { delete S.photos[d]; alert("사진을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
+      render();
+    }));
     document.querySelectorAll("button[data-del]").forEach(b => b.addEventListener("click", async () => {
       const r = S.status.recent[Number(b.dataset.del)];
       if (!confirm(r.date + " 체크인 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return;
