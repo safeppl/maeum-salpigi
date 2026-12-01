@@ -34,6 +34,10 @@
   .coach { background: var(--teal); color: #fff; } .activist { background: var(--orange); color: #1E1508; } .rej { background: var(--bg); color: var(--muted); }
   button.act:disabled { opacity: .45; cursor: default; }
   .linkBox { margin-top: 10px; } .linkBox textarea { width: 100%; height: 90px; font: inherit; font-size: 12.5px; box-sizing: border-box; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+
+  details.fold { margin: 26px 0 10px; } details.fold > summary { font-size: 16px; font-weight: 700; color: inherit; cursor: pointer; }
+  details.fold > summary .m { font-weight: 400; font-size: 12.5px; }
+  details.fold > table, details.fold > .foldBody { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -135,15 +139,18 @@ async function showDocs(p, box, btn) {
   if (btn) btn.disabled = false;
 }
 
+
+// 2026-12-01: 목록은 제목을 눌러야 펼쳐져요(접힌 채로 시작)
+function fold(title, body) { return '<details class="fold"><summary>' + title + ' <span class="m">— 눌러서 펼치기</span></summary>' + body + '</details>'; }
 function renderDashboard() {
   activeRow = null; renderList();
   let h = '<div class="cards">' +
     Object.keys(DATA.byStatus).map(s => '<div class="card"><b>' + DATA.byStatus[s] + '</b><span>' + esc(s) + '</span></div>').join("") +
     '</div>';
-  h += '<h2>신청자 (' + DATA.applicants.length + '명)</h2><table><tr><th>이름</th><th>지역</th><th>희망역할</th><th>처리상태</th><th>담당사업</th><th>서류</th><th>접수일</th><th></th></tr>' +
+  h += fold('신청자 (' + DATA.applicants.length + '명)', '<table><tr><th>이름</th><th>지역</th><th>희망역할</th><th>처리상태</th><th>담당사업</th><th>서류</th><th>접수일</th><th></th></tr>' +
     DATA.applicants.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.sido) + ' ' + esc(p.sigungu) + '</td><td>' + esc(roleNames(p.roles)) + '</td><td>' + esc(p.status) + '</td><td>' + esc(assignText(p) || "—") + '</td><td>' + docStatusHtml(p) + '</td><td>' + esc(p.appliedAt) + '</td>' +
       '<td><button class="act rowDel" data-row="' + p.rowIndex + '" style="background:#B3261E;color:#fff;padding:4px 10px;font-size:12px">🗑 삭제</button></td></tr>').join("") +
-    '</table><div id="docPanel"></div>';
+    '</table><div id="docPanel"></div>');
   document.getElementById("main").innerHTML = h;
   document.querySelectorAll(".docView").forEach(b => b.addEventListener("click", () => showDocs(DATA.applicants.find(p => p.rowIndex === Number(b.dataset.row)), document.getElementById("docPanel"), b)));
   document.querySelectorAll(".rowDel").forEach(b => b.addEventListener("click", () => deleteApplicant(DATA.applicants.find(p => p.rowIndex === Number(b.dataset.row)), b)));
