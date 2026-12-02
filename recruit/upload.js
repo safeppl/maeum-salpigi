@@ -45,8 +45,8 @@
   function bizDocs(k) {
     const F = S.forms[k], po = F.portrait.map(e).join("<br>");
     const pl = '<b>' + F.pledgeHead.map(e).join("<br>") + '</b><br>' + e(S.name) + '은(는) ' + e(F.pledgeWho) + ' 정서안정을 위한 ' + e(F.pledgeRole) + ' 아래와 같이 서약합니다.<br><br>' +
-      ["양성과정을 통해 학습한 활동의 필수적인 교육, 훈련 내용을 준수하고 관리자의 지도, 감독 과정에 반드시 따르겠습니다.", "활동 기간과 시간을 준수하며, 개인적인 사유로 인해 활동 중단 또는 무단으로 불참하거나 활동을 소홀히 하지 않겠습니다.", "수용-공감-격려-지지의 마음을 가지고 대상자들을 대하며, 이들의 비밀을 반드시 보장하고 지키겠습니다.", "활동에 요구되는 기본적인 다음의 업무를 반드시 이행하겠습니다."].map((t, i) => (i + 1) + ". " + e(t)).join("<br>") +
-      "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br><br>1~4항의 활동에 대한 의무와 책임을 다할 것을 엄수하며 이를 이행하지 않을 시 활동 제한 및 활동비 지급 중단 됨을 감수하겠습니다.";
+      F.pledgeItems.concat([F.dutyIntro]).map((t, i) => (i + 1) + ". " + e(t)).join("<br>") +
+      "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br>" + F.pledgeAfter.map((t, i) => (i + 5) + ". " + e(t)).join("<br>") + "<br><br>" + e(F.pledgeClosing);
     return '<div class="bizDocs" data-k="' + e(k) + '" style="' + (S.bizs.indexOf(k) >= 0 ? "" : "display:none;") + 'border-left:4px solid #2a6;padding-left:10px;margin-top:14px"><h4 style="margin:0 0 6px">' + e(F.label) + ' 서류</h4>' +
       '<div class="field"><label>개인정보 수집 및 이용 동의서</label><div ' + box + '>' + e(F.privacyIntro) + '<br><br>&lt; 개인 정보의 수집 및 이용&gt;<br>' + F.privacyBox.map(e).join("<br>") + '<br><br>또한, 본인이 서명하거나 날인한 동의서의 복사본은 본 사업에 필요한 다양한 자료 수집의 편의를 위해서 원본과 동일하게 유효하다는 것을 인정합니다.</div>' +
         '<label style="display:block;margin-top:6px"><input type="checkbox" class="ag-privacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다</label></div>' +
