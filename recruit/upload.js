@@ -85,7 +85,9 @@
 
   function doneScreen() {
     return '<div class="sec-intro"><p class="eyebrow">서류 제출</p><h2>제출됐어요</h2>' +
-      '<p class="muted">확인해 주셔서 고마워요. 추가로 필요한 서류가 있으면 담당자가 따로 연락드릴게요.</p></div>' + contacts();
+      '<p class="muted">확인해 주셔서 고마워요. 추가로 필요한 서류가 있으면 담당자가 따로 연락드릴게요.</p>' +
+      '<button class="btn btn-block" id="f-edit" style="margin-top:12px">내용 수정해서 다시 제출하기</button>' +
+      '<p class="muted" style="margin-top:6px">잘못 적은 곳이 있으면 방금 쓴 내용을 불러와 고칠 수 있어요. 다시 제출하면 이전 PDF는 휴지통으로 옮겨져요.</p></div>' + contacts();
   }
 
   function render() {
@@ -94,6 +96,8 @@
       : S.screen === "done" ? doneScreen()
       : formScreen();
     const btn = document.getElementById("f-submit");
+    const ed = document.getElementById("f-edit");
+    if (ed) ed.addEventListener("click", () => { S.screen = "form"; render(); window.scrollTo(0, 0); });
     if (btn) { btn.addEventListener("click", submit); initForm(); if (S.saved) prefill(S.saved.resume || {}); }
   }
   function prefill(rs) {
@@ -205,7 +209,7 @@
       const results = await Promise.allSettled(docsP.concat([filesP]));
       const bad = results.find(x => x.status === "rejected");
       if (bad) throw bad.reason;
-      S.screen = "done"; render();
+      S.saved = { resume, bizs: S.bizs, hasPhoto: true }; S.screen = "done"; render();   // 방금 낸 내용을 "수정하기"에서 바로 불러와요
     } catch (err) {
       btn.disabled = err.message === "upload"; btn.textContent = "제출하기";   // 서류는 이미 만들어졌으니 다시 누르면 중복 생성돼요
       errBox(err.message === "photo" ? "사진을 읽지 못했어요. JPG나 PNG 사진으로 다시 올려주세요."
