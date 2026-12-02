@@ -10,7 +10,7 @@
   const app = document.getElementById("app");
   const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  const S = { screen: "loading", name: "", sending: false, err: "", bizs: [], forms: {} };
+  const S = { screen: "loading", name: "", sending: false, err: "", bizs: [], forms: {}, saved: null };
 
   async function api(payload) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
@@ -46,7 +46,7 @@
     const F = S.forms[k], po = F.portrait.map(e).join("<br>");
     const pl = '<b>' + F.pledgeHead.map(e).join("<br>") + '</b><br>' + e(S.name) + '은(는) ' + e(F.pledgeWho) + ' 정서안정을 위한 ' + e(F.pledgeRole) + ' 아래와 같이 서약합니다.<br><br>' +
       F.pledgeItems.concat([F.dutyIntro]).map((t, i) => (i + 1) + ". " + e(t)).join("<br>") +
-      "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br>" + F.pledgeAfter.map((t, i) => (i + 5) + ". " + e(t)).join("<br>") + "<br><br>" + e(F.pledgeClosing);
+      "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br>" + F.pledgeAfter.map((t, i) => (i + 5) + ". " + e(t)).join("<br>") + "<br>" + (F.pledgeAfter.length + 5) + ". " + e(F.pledgeClosing);
     return '<div class="bizDocs" data-k="' + e(k) + '" style="' + (S.bizs.indexOf(k) >= 0 ? "" : "display:none;") + 'border-left:4px solid #2a6;padding-left:10px;margin-top:14px"><h4 style="margin:0 0 6px">' + e(F.label) + ' 서류</h4>' +
       '<div class="field"><label>개인정보 수집 및 이용 동의서</label><div ' + box + '>' + e(F.privacyIntro) + '<br><br>&lt; 개인 정보의 수집 및 이용&gt;<br>' + F.privacyBox.map(e).join("<br>") + '<br><br>또한, 본인이 서명하거나 날인한 동의서의 복사본은 본 사업에 필요한 다양한 자료 수집의 편의를 위해서 원본과 동일하게 유효하다는 것을 인정합니다.</div>' +
         '<label style="display:block;margin-top:6px"><input type="checkbox" class="ag-privacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다</label></div>' +
@@ -61,10 +61,11 @@
     return '<div class="brand"><b>서류 제출</b><span>안전한더유스</span></div>' +
       '<div class="sec-intro"><p class="eyebrow">양성교육 이수</p><h2>' + e(S.name) + '님, 서류를 작성해 주세요</h2>' +
       '<p class="muted">이력서를 쓰고, 동의서·서약서를 읽고 서명하면 서류가 자동으로 만들어져 보관돼요. 자격증·신분증·통장 사본은 아래에서 파일로 올려주세요.</p></div>' +
+      (S.saved ? '<p class="muted" style="background:#eef7ee;border-radius:8px;padding:8px 10px">이전에 제출한 내용을 불러왔어요. 고친 뒤 다시 제출하면 서류가 새로 만들어지고 이전 PDF는 휴지통으로 옮겨져요. 동의 체크와 서명은 다시 해주세요.</p>' : '') +
       '<div class="form">' +
       '<div class="field"><label>참여하는 사업 (여러 개면 모두 체크 — 사업별 동의서·서약서가 따로 만들어져요)</label>' + Object.keys(S.forms).map(k => '<label style="display:block;margin-top:6px"><input type="checkbox" class="biz-ck" value="' + e(k) + '"' + (S.bizs.indexOf(k) >= 0 ? " checked" : "") + '> ' + e(S.forms[k].label) + '</label>').join("") + '</div>' +
       '<h3 style="margin:18px 0 6px">1. 이력서</h3>' +
-      '<div class="field"><label>증명사진 (필수)</label><input type="file" id="f-photo" accept="image/*"></div>' +
+      '<div class="field"><label>' + (S.saved && S.saved.hasPhoto ? '증명사진 (이전에 올린 사진을 쓰고 있어요. 바꿀 때만 올려주세요)' : '증명사진 (필수)') + '</label><input type="file" id="f-photo" accept="image/*"></div>' +
       '<div class="field"><label for="f-birth">생년월일</label><input id="f-birth" placeholder="예: 1990. 3. 15"></div>' +
       '<div class="field"><label for="f-email">이메일</label><input id="f-email" type="email" inputmode="email"></div>' +
       '<div class="field"><label for="f-addr">주소 (도로명 주소)</label><input id="f-addr"></div>' +
@@ -93,7 +94,24 @@
       : S.screen === "done" ? doneScreen()
       : formScreen();
     const btn = document.getElementById("f-submit");
-    if (btn) { btn.addEventListener("click", submit); initForm(); }
+    if (btn) { btn.addEventListener("click", submit); initForm(); if (S.saved) prefill(S.saved.resume || {}); }
+  }
+  function prefill(rs) {
+    const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    set("f-birth", rs.birth); set("f-email", rs.email); set("f-addr", rs.addr); set("f-profile", rs.profile);
+    ["edu", "career", "cert"].forEach(g => {
+      const list = rs[g] || [], box = document.getElementById("rows-" + g);
+      for (let i = 1; i < list.length; i++) box.insertAdjacentHTML("beforeend", rowHtml(g));
+      [...box.querySelectorAll(".rrow")].forEach((r, i) => {
+        const x = list[i]; if (!x) return;
+        const put = (c, v) => { const el = r.querySelector(c); if (el && v) el.value = v; };
+        if (g === "career") { put(".sy", x.sy); put(".sm", x.sm); put(".ey", x.ey); put(".em", x.em); put(".rc", x.c); return; }
+        put(".ry", x.y); put(".rm", x.m); put(".rc", x.c);
+        if (g === "cert") { put(".rn", x.n); return; }
+        const m = /^기타\((.*)\)$/.exec(x.n || "");
+        if (m || x.n === "기타") { r.querySelector(".rs").value = "기타"; const o = r.querySelector(".ro"); o.style.display = ""; o.value = m ? m[1] : ""; } else put(".rs", x.n);
+      });
+    });
   }
 
   const errBox = m => { const x = document.getElementById("f-err"); if (x) x.textContent = m || ""; };
@@ -120,7 +138,7 @@
   function photoData(file) {
     return new Promise((resolve, reject) => {
       const img = new Image(), url = URL.createObjectURL(file);
-      img.onload = () => { const k = Math.min(1, 700 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.85)); };
+      img.onload = () => { const k = Math.min(1, 500 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.8)); };
       img.onerror = () => reject(new Error("photo_fail"));
       img.src = url;
     });
@@ -160,7 +178,7 @@
     const v = id => (document.getElementById(id).value || "").trim();
     const photoFile = document.getElementById("f-photo").files[0];
     if (!S.bizs.length) return errBox("참여하는 사업을 골라주세요.");
-    if (!photoFile) return errBox("증명사진을 올려주세요.");
+    if (!photoFile && !(S.saved && S.saved.hasPhoto)) return errBox("증명사진을 올려주세요.");
     if (!v("f-birth") || !v("f-email") || !v("f-addr") || !v("f-profile")) return errBox("생년월일·이메일·주소·프로필을 모두 적어주세요.");
     const agree = {};
     for (const k of S.bizs) {
@@ -177,17 +195,16 @@
     const tooBig = picked.find(x => x.file.size > MAX_FILE_MB * 1024 * 1024);
     if (tooBig) return errBox(tooBig.label + " 파일이 " + MAX_FILE_MB + "MB를 넘어요. 더 작은 파일로 올려주세요.");
 
-    const btn = document.getElementById("f-submit"); btn.disabled = true; btn.textContent = "만드는 중… (잠시만 기다려 주세요)"; errBox("");
+    const btn = document.getElementById("f-submit"); btn.disabled = true; btn.textContent = "만드는 중… (사업별로 동시에 만들어요, 잠시만 기다려 주세요)"; errBox("");
     try {
-      const photo = await photoData(photoFile).catch(() => { throw new Error("photo"); });
-      const r = await api({ action: "signDocs", token: TOKEN, bizs: S.bizs, agree, photo, sign,
-        resume: { birth: v("f-birth"), email: v("f-email"), addr: v("f-addr"), profile: v("f-profile"), edu: rowsOf("edu"), career: rowsOf("career"), cert: rowsOf("cert") } });
-      if (!r.ok) throw new Error(r.error || "fail");
-      if (picked.length) {
-        const files = await Promise.all(picked.map(async x => ({ type: x.type, name: x.file.name, mime: x.file.type, data: await fileToBase64(x.file) })));
-        const u = await api({ action: "uploadDocs", token: TOKEN, files });
-        if (!u.ok) throw new Error("upload");
-      }
+      const photo = photoFile ? await photoData(photoFile).catch(() => { throw new Error("photo"); }) : "";
+      const resume = { birth: v("f-birth"), email: v("f-email"), addr: v("f-addr"), profile: v("f-profile"), edu: rowsOf("edu"), career: rowsOf("career"), cert: rowsOf("cert") };
+      const filesP = picked.length ? Promise.all(picked.map(async x => ({ type: x.type, name: x.file.name, mime: x.file.type, data: await fileToBase64(x.file) }))).then(files => api({ action: "uploadDocs", token: TOKEN, files })).then(u => { if (!u.ok) throw new Error("upload"); }) : Promise.resolve();
+      // 사업마다 따로, 동시에 요청해서 문서 만드는 시간이 사업 수만큼 늘지 않게 해요(사진은 첫 요청만 저장)
+      const docsP = S.bizs.map((k, i) => api({ action: "signDocs", token: TOKEN, bizs: [k], allBizs: S.bizs, agree: { [k]: agree[k] }, photo, savePhoto: i === 0, sign, resume }).then(r => { if (!r.ok) throw new Error(r.error || "fail"); }));
+      const results = await Promise.allSettled(docsP.concat([filesP]));
+      const bad = results.find(x => x.status === "rejected");
+      if (bad) throw bad.reason;
       S.screen = "done"; render();
     } catch (err) {
       btn.disabled = err.message === "upload"; btn.textContent = "제출하기";   // 서류는 이미 만들어졌으니 다시 누르면 중복 생성돼요
@@ -203,7 +220,7 @@
       const res = await fetch(API_URL + "?token=" + encodeURIComponent(TOKEN));
       const json = await res.json();
       if (!json.ok) throw new Error("invalid");
-      S.name = json.name; S.bizs = json.biz ? [json.biz] : []; S.forms = json.forms || {}; S.screen = "form"; render();
+      S.name = json.name; S.saved = json.saved || null; S.bizs = (json.saved && json.saved.bizs && json.saved.bizs.length) ? json.saved.bizs.filter(k => (json.forms || {})[k]) : (json.biz ? [json.biz] : []); S.forms = json.forms || {}; S.screen = "form"; render();
     } catch (err) {
       S.screen = "invalid"; render();
     }
