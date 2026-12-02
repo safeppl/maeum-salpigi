@@ -14,7 +14,6 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  const DISPLAY_MIN = { "도봉구": 10 };
   const MOODS = ["힘들었다", "즐거웠다", "할만했다", "유익했다"];
   const S = { screen: "loading", status: null,
     form: { date: todayStr(), type: "출근", timeIn: "", timeOut: "", location: "", task: "", mood: "", note: "" },
@@ -45,8 +44,8 @@
   }
 
   function kpis(st) {
-    // 2026-12-01: 도봉은 안내 문구를 '총 75시간 중 주 최소 10시간'으로 보여줘요(표시만 바뀌고 보상금 계산 기준은 그대로예요).
-    const dMin = DISPLAY_MIN[st.biz] || st.weeklyMinHours;
+    // 2026-12-02: '주 최소 N시간'은 사업별 보상 설정의 주기준시간(참여자별 조정이 있으면 그 값)을 그대로 보여줘요 — 보상금 계산 기준과 항상 같아요.
+    const dMin = st.weeklyMinHours;
     const left = Math.max(0, dMin - st.thisWeekHours);
     return '<div class="kpis">' +
       '<div class="kpi"><small>이번 주 (월~일)</small><b>' + st.thisWeekHours + 'h</b></div>' +
@@ -204,6 +203,8 @@
     const g = st.group || { done: [], nextRound: 1 };
     return '<div class="panel"><h3>집단코칭 참여</h3>' +
       (g.done.length ? g.done.map(d => '<p class="list-note">✓ ' + d.round + '회차' + (d.round === 1 ? ' (오리엔테이션)' : '') + ' · ' + e(d.date) + ' 서명 완료' + (d.confirmed ? ' · 참석 확인됨' : '') + '</p>').join("") : '<p class="list-note">아직 참여 기록이 없어요.</p>') +
+      (g.missed && g.missed.length ? '<div class="panel" style="background:#fff7e6;margin:8px 0"><p class="list-note"><b>아직 서명하지 않은 회차가 있어요</b></p>' + g.missed.map(m =>
+        '<button class="btn btn-sm" data-gmiss="' + m.round + '|' + e(m.date) + '" style="margin:2px 4px 2px 0">' + m.round + '회차' + (m.round === 1 ? ' (오리엔테이션)' : '') + (m.date ? ' · ' + e(m.date) : '') + ' 서명하기</button>').join("") + '</div>' : '') +
       '<button class="btn btn-primary btn-block" id="g-open">✍ 집단코칭 출석하기</button></div>';
   }
   function planHomeCard(st) {
@@ -368,6 +369,7 @@
     if (pecancel) pecancel.addEventListener("click", () => { S.editPlan = false; S.planErr = ""; render(); });
     const gopen = document.getElementById("g-open");
     if (gopen) gopen.addEventListener("click", () => { S.gerr = ""; S.gDate = ""; S.gRound = 0; S.view = "group"; render(); });
+    document.querySelectorAll("[data-gmiss]").forEach(b => b.addEventListener("click", () => { const [r, d] = b.dataset.gmiss.split("|"); S.gerr = ""; S.gRound = Number(r); S.gDate = d || ""; S.view = "group"; render(); }));
     const gback = document.getElementById("g-back");
     if (gback) gback.addEventListener("click", () => { S.view = ""; render(); });
   }

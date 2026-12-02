@@ -559,7 +559,9 @@
         ' — 서명 ' + g.rows.length + '명 / 확인 ' + conf + '명</summary>' +
         '<div class="coach-meta"><button class="btn btn-ghost btn-sm" data-allchk="' + gi + '">전체 선택</button></div>' +
         g.rows.map(r => '<div class="coach-meta"><label><input type="checkbox" data-chk="' + gi + '" data-row="' + r.rowIndex + '"' + (r.confirmed ? " checked" : "") + '> <b>' + e(r.name) + '</b></label> ' +
-          '<span class="muted">' + e(r.at) + ' 서명</span> <button class="btn btn-ghost btn-sm" data-adel="' + r.rowIndex + '" data-name="' + e(r.name) + '" data-date="' + e(r.date) + '" data-round="' + r.round + '">삭제</button></div>').join("") +
+          '<span class="muted">' + e(r.at) + ' 서명</span> <button class="btn btn-ghost btn-sm" data-aedit="' + r.rowIndex + '" data-name="' + e(r.name) + '" data-date="' + e(r.date) + '" data-round="' + r.round + '">날짜·회차 수정</button> <button class="btn btn-ghost btn-sm" data-adel="' + r.rowIndex + '" data-name="' + e(r.name) + '" data-date="' + e(r.date) + '" data-round="' + r.round + '">삭제</button></div>').join("") +
+        (function () { const miss = ((S.att.people || []).filter(p => p.biz === g.biz && !g.rows.some(r => r.code === p.code))).map(p => p.name);
+          return miss.length ? '<div class="coach-meta" style="color:#a60">이 회차에 서명하지 않은 ' + e(g.biz) + ' 참여자: <b>' + miss.map(e).join(", ") + '</b></div>' : ''; })() +
         '<button class="btn btn-primary btn-sm" style="margin-top:8px" data-asave="' + gi + '">참석 확인 · 명부 PDF 다운로드</button></details>';
     });
     return h + '</div>';
@@ -582,14 +584,18 @@
     } catch (err) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
     await load();
   });
-  const ATT_ERR = { changed: "그 사이 기록이 바뀌었어요. 새로고침해 주세요.", none_confirmed: "참석 확인된 사람이 없어요.", forbidden: "관리자 토큰이 맞지 않아요.", missing_field: "빈 칸이 있어요." };
+  const ATT_ERR = { bad_date: "날짜 형식을 확인해 주세요(예: 2026-11-30).", bad_round: "회차는 1~20 숫자로 입력해 주세요.", already: "그 사람은 이미 그 회차에 서명이 있어요.", changed: "그 사이 기록이 바뀌었어요. 새로고침해 주세요.", none_confirmed: "참석 확인된 사람이 없어요.", forbidden: "관리자 토큰이 맞지 않아요.", missing_field: "빈 칸이 있어요." };
   app.addEventListener("click", async ev => {
-    const b = ev.target.closest("button[data-allchk], button[data-asave], button[data-adel]");
+    const b = ev.target.closest("button[data-allchk], button[data-asave], button[data-adel], button[data-aedit]");
     if (!b) return;
     if (b.dataset.allchk != null) { document.querySelectorAll('input[data-chk="' + b.dataset.allchk + '"]').forEach(c => { c.checked = true; }); return; }
     let payload;
     const gs = attendGroups();
-    if (b.dataset.adel) {
+    if (b.dataset.aedit) {
+      const nd = prompt(b.dataset.name + " 님의 집체코칭 날짜를 YYYY-MM-DD로 입력하세요.", b.dataset.date); if (nd == null) return;
+      const nr = prompt("회차(숫자)를 입력하세요.", b.dataset.round); if (nr == null) return;
+      payload = { action: "adminAttendUpdate", token, rowIndex: Number(b.dataset.aedit), name: b.dataset.name, date: b.dataset.date, round: Number(b.dataset.round), newDate: nd.trim(), newRound: Number(nr) };
+    } else if (b.dataset.adel) {
       if (!confirm(b.dataset.name + " 님의 서명을 삭제할까요? (참여자가 다시 서명할 수 있게 돼요)")) return;
       payload = { action: "adminAttendDelete", token, rowIndex: Number(b.dataset.adel), name: b.dataset.name, date: b.dataset.date, round: Number(b.dataset.round) };
     } else {

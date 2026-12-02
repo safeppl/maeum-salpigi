@@ -266,12 +266,13 @@ function bindAssignments(p) {
 
 // 2026-11-24: 잘못 제출된 신청을 지워요. 시트의 [삭제된 신청] 탭으로 옮겨지는 거라 거기서 되살릴 수 있어요.
 function deleteApplicant(p, btn) {
-  let warn = p.name + "님(" + p.appliedAt + " 접수)의 신청을 삭제할까요?\n\n목록에서 사라지고 시트의 [삭제된 신청] 탭으로 옮겨져요. 잘못 지웠으면 그 탭에서 되살릴 수 있어요.";
-  if (p.done.length) warn += "\n\n⚠️ 이미 처리된 사람이에요 (" + p.done.join(", ") + ").\n마음살피기·위드워킹·일경험 쪽에 등록된 기록은 지워지지 않고 그대로 남아요.";
+  let warn = p.name + "님(" + p.appliedAt + " 접수)의 신청을 삭제할까요?\n\n• 신청 목록에서 사라지고 시트의 [삭제된 신청] 탭으로 옮겨져요(되살릴 수 있어요).\n• 서류 폴더(이력서·동의서·사본 등)는 드라이브 휴지통으로 옮겨져요(휴지통에서 되살릴 수 있어요).";
+  if (p.done.length) warn += "\n• 이미 등록된 곳(" + p.done.join(", ") + ")의 기록도 함께 삭제해요 — 일경험 [코치] 탭, 마음살피기 [활동가] 탭, 위드워킹 [활동가] 탭. 맡은 진행중 참여자가 있으면 그쪽은 남겨두고 알려드려요. 이미 낸 보고서·참여 기록은 그대로예요.";
   if (!confirm(warn)) return;
   btn.disabled = true; btn.textContent = "삭제 중...";
   callAdmin("adminDelete", { rowIndex: p.rowIndex, name: p.name }).then(json => {
     if (!json.ok) { btn.textContent = "실패: " + json.error; btn.disabled = false; return; }
+    if (json.notes && json.notes.length) alert("삭제했어요.\n\n" + json.notes.map(n => "• " + n).join("\n"));
     fetchData().then(renderDashboard);
   }).catch(err => { btn.textContent = "실패: " + err.message; btn.disabled = false; });
 }
