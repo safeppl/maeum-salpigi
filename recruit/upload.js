@@ -77,7 +77,7 @@
       '<p class="muted" style="margin:4px 0 0">손가락(또는 마우스)으로 서명해 주세요. 이력서·동의서·서약서에 같은 서명이 들어가요.</p></div>' +
       '<h3 style="margin:18px 0 6px">3. 사본 파일 올리기 (있는 것만)</h3>' +
       '<p class="muted">파일 하나당 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요.</p>' +
-      DOC_TYPES.map(([id, label, type]) => { const have = ((S.saved && S.saved.uploaded) || []).filter(x => x.type === type);
+      DOC_TYPES.map(([id, label, type]) => { const have = ((S.saved && S.saved.uploaded) || []).filter((x, i, a) => x.type === type && a.findIndex(y => y.type === x.type && y.name === x.name) === i);
         return '<div class="field"><label for="f-' + id + '">' + e(label) + '</label><input type="file" id="f-' + id + '" accept=".pdf,.jpg,.jpeg,.png,.heic">' +
           (have.length ? '<p class="muted" style="margin:4px 0 0">✓ 이미 올린 파일: ' + have.map(x => e(x.name)).join(", ") + ' (그대로 두면 유지돼요. 새 파일을 고르면 추가로 저장돼요)</p>' : '') + '</div>'; }).join("") +
       '<p class="err" id="f-err"></p>' +
