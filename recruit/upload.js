@@ -10,7 +10,7 @@
   const app = document.getElementById("app");
   const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  const S = { screen: "loading", name: "", sending: false, err: "", biz: "", forms: {} };
+  const S = { screen: "loading", name: "", sending: false, err: "", bizs: [], forms: {} };
 
   async function api(payload) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
@@ -31,37 +31,45 @@
       '<div class="sec-intro"><h2>링크를 확인해 주세요</h2><p class="muted">유효하지 않거나 만료된 링크예요. 담당자에게 다시 문의해 주세요.</p></div>' + contacts();
   }
 
-  const rowHtml = g => '<div class="rrow" data-g="' + g + '" style="display:grid;grid-template-columns:52px 40px 1fr 70px;gap:4px;margin-top:4px"><input class="ry" inputmode="numeric" maxlength="4" placeholder="년"><input class="rm" inputmode="numeric" maxlength="2" placeholder="월"><input class="rc" placeholder="내용"><input class="rn" placeholder="비고"></div>';
+  const G = 'display:grid;gap:4px;margin-top:4px;';
+  const rowHtml = g => g === "career"
+    ? '<div class="rrow" data-g="career" style="margin-top:8px;border-top:1px solid #eee;padding-top:6px"><div style="' + G + 'grid-template-columns:auto 56px 44px 14px"><span class="muted">입사일</span><input class="sy" inputmode="numeric" maxlength="4" placeholder="년"><input class="sm" inputmode="numeric" maxlength="2" placeholder="월"></div>' +
+      '<div style="' + G + 'grid-template-columns:auto 56px 44px 1fr"><span class="muted">퇴사일</span><input class="ey" inputmode="numeric" maxlength="4" placeholder="년"><input class="em" inputmode="numeric" maxlength="2" placeholder="월"><span class="muted">재직 중이면 비워두세요</span></div>' +
+      '<input class="rc" placeholder="내용 (근무처·담당 업무)" style="margin-top:4px"></div>'
+    : '<div class="rrow" data-g="' + g + '" style="' + G + 'grid-template-columns:52px 40px 1fr"><input class="ry" inputmode="numeric" maxlength="4" placeholder="년"><input class="rm" inputmode="numeric" maxlength="2" placeholder="월"><input class="rc" placeholder="' + (g === "edu" ? "학교·전공" : "자격증 이름") + '">' +
+      (g === "edu" ? '<select class="rs" style="grid-column:1 / span 3"><option value="">비고 선택</option><option>졸업</option><option>수료</option><option>기타</option></select><input class="ro" placeholder="기타 사유를 적어주세요" style="grid-column:1 / span 3;display:none">'
+                   : '<input class="rn" placeholder="발급처" style="grid-column:1 / span 3">') + '</div>';
   const group = (g, label) => '<div class="field"><label>' + label + '</label><div id="rows-' + g + '">' + rowHtml(g) + '</div><button type="button" class="btn" data-add="' + g + '" style="margin-top:6px">+ 줄 추가</button></div>';
   const box = 'style="max-height:220px;overflow:auto;border:1px solid #ccc;border-radius:8px;padding:10px;font-size:13px;line-height:1.6;background:#fafafa;margin-top:6px"';
 
-  function docsText() {
-    const F = S.forms[S.biz]; if (!F) return '<p class="muted">사업을 먼저 골라주세요.</p>';
-    const po = F.portrait.map(e).join("<br>");
+  function bizDocs(k) {
+    const F = S.forms[k], po = F.portrait.map(e).join("<br>");
     const pl = '<b>' + F.pledgeHead.map(e).join("<br>") + '</b><br>' + e(S.name) + '은(는) ' + e(F.pledgeWho) + ' 정서안정을 위한 ' + e(F.pledgeRole) + ' 아래와 같이 서약합니다.<br><br>' +
       ["양성과정을 통해 학습한 활동의 필수적인 교육, 훈련 내용을 준수하고 관리자의 지도, 감독 과정에 반드시 따르겠습니다.", "활동 기간과 시간을 준수하며, 개인적인 사유로 인해 활동 중단 또는 무단으로 불참하거나 활동을 소홀히 하지 않겠습니다.", "수용-공감-격려-지지의 마음을 가지고 대상자들을 대하며, 이들의 비밀을 반드시 보장하고 지키겠습니다.", "활동에 요구되는 기본적인 다음의 업무를 반드시 이행하겠습니다."].map((t, i) => (i + 1) + ". " + e(t)).join("<br>") +
       "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br><br>1~4항의 활동에 대한 의무와 책임을 다할 것을 엄수하며 이를 이행하지 않을 시 활동 제한 및 활동비 지급 중단 됨을 감수하겠습니다.";
-    return '<div class="field"><label>개인정보 수집 및 이용 동의서</label><div ' + box + '>' + e(F.privacyIntro) + '<br><br>&lt; 개인 정보의 수집 및 이용&gt;<br>' + F.privacyBox.map(e).join("<br>") + '<br><br>또한, 본인이 서명하거나 날인한 동의서의 복사본은 본 사업에 필요한 다양한 자료 수집의 편의를 위해서 원본과 동일하게 유효하다는 것을 인정합니다.</div>' +
-        '<label style="display:block;margin-top:6px"><input type="checkbox" id="f-agreePrivacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다</label></div>' +
+    return '<div class="bizDocs" data-k="' + e(k) + '" style="' + (S.bizs.indexOf(k) >= 0 ? "" : "display:none;") + 'border-left:4px solid #2a6;padding-left:10px;margin-top:14px"><h4 style="margin:0 0 6px">' + e(F.label) + ' 서류</h4>' +
+      '<div class="field"><label>개인정보 수집 및 이용 동의서</label><div ' + box + '>' + e(F.privacyIntro) + '<br><br>&lt; 개인 정보의 수집 및 이용&gt;<br>' + F.privacyBox.map(e).join("<br>") + '<br><br>또한, 본인이 서명하거나 날인한 동의서의 복사본은 본 사업에 필요한 다양한 자료 수집의 편의를 위해서 원본과 동일하게 유효하다는 것을 인정합니다.</div>' +
+        '<label style="display:block;margin-top:6px"><input type="checkbox" class="ag-privacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다</label></div>' +
       '<div class="field"><label>초상권 활용 동의서</label><div ' + box + '>' + po + '</div>' +
-        '<label style="margin-right:14px"><input type="radio" name="f-portrait" value="동의"> 동의</label><label><input type="radio" name="f-portrait" value="미동의"> 미동의</label></div>' +
+        '<label style="margin-right:14px"><input type="radio" name="portrait-' + e(k) + '" value="동의"> 동의</label><label><input type="radio" name="portrait-' + e(k) + '" value="미동의"> 미동의</label></div>' +
       '<div class="field"><label>활동가 서약서</label><div ' + box + '>' + pl + '</div>' +
-        '<label style="display:block;margin-top:6px"><input type="checkbox" id="f-agreePledge"> 위 서약 내용을 읽었고 서약합니다</label></div>';
+        '<label style="display:block;margin-top:6px"><input type="checkbox" class="ag-pledge"> 위 서약 내용을 읽었고 서약합니다</label></div></div>';
   }
+  const docsText = () => Object.keys(S.forms).map(bizDocs).join("") + '<p class="muted" id="noBiz" style="' + (S.bizs.length ? "display:none" : "") + '">참여하는 사업을 먼저 골라주세요.</p>';
 
   function formScreen() {
     return '<div class="brand"><b>서류 제출</b><span>안전한더유스</span></div>' +
       '<div class="sec-intro"><p class="eyebrow">양성교육 이수</p><h2>' + e(S.name) + '님, 서류를 작성해 주세요</h2>' +
       '<p class="muted">이력서를 쓰고, 동의서·서약서를 읽고 서명하면 서류가 자동으로 만들어져 보관돼요. 자격증·신분증·통장 사본은 아래에서 파일로 올려주세요.</p></div>' +
       '<div class="form">' +
-      '<div class="field"><label for="f-biz">참여하는 사업</label><select id="f-biz"><option value="">선택해 주세요</option>' + Object.keys(S.forms).map(k => '<option value="' + e(k) + '"' + (k === S.biz ? " selected" : "") + '>' + e(S.forms[k].label) + '</option>').join("") + '</select></div>' +
+      '<div class="field"><label>참여하는 사업 (여러 개면 모두 체크 — 사업별 동의서·서약서가 따로 만들어져요)</label>' + Object.keys(S.forms).map(k => '<label style="display:block;margin-top:6px"><input type="checkbox" class="biz-ck" value="' + e(k) + '"' + (S.bizs.indexOf(k) >= 0 ? " checked" : "") + '> ' + e(S.forms[k].label) + '</label>').join("") + '</div>' +
       '<h3 style="margin:18px 0 6px">1. 이력서</h3>' +
       '<div class="field"><label>증명사진 (필수)</label><input type="file" id="f-photo" accept="image/*"></div>' +
       '<div class="field"><label for="f-birth">생년월일</label><input id="f-birth" placeholder="예: 1990. 3. 15"></div>' +
       '<div class="field"><label for="f-email">이메일</label><input id="f-email" type="email" inputmode="email"></div>' +
       '<div class="field"><label for="f-addr">주소 (도로명 주소)</label><input id="f-addr"></div>' +
       '<div class="field"><label for="f-profile">프로필 (지원동기와 프로필 또는 자기소개를 자유롭게 작성해주세요)</label><textarea id="f-profile" rows="5"></textarea></div>' +
-      group("edu", "학력 (년·월·내용·비고)") + group("career", "경력") + group("cert", "자격사항 (자격증을 쓰셨다면 사본을 아래에 꼭 올려주세요)") +
+      group("edu", "학력 (졸업·수료 연월)") + group("career", "경력") + group("cert", "자격사항 (연월·자격증·발급처 / 사본은 아래에 꼭 올려주세요)") +
       '<h3 style="margin:18px 0 6px">2. 동의서·서약서</h3><div id="docsText">' + docsText() + '</div>' +
       '<div class="field"><label>서명 <button type="button" id="signClear" class="btn" style="padding:2px 10px;margin-left:6px">지우기</button></label>' +
       '<canvas id="signPad" style="width:100%;height:150px;border:1px dashed #999;border-radius:8px;background:#fff;touch-action:none"></canvas>' +
@@ -125,10 +133,19 @@
     signPad.addEventListener("pointermove", ev => { if (!drawing) return; const c = signPad.getContext("2d"); c.lineTo(...pos(ev)); c.stroke(); signed = true; });
     ["pointerup", "pointercancel"].forEach(t => signPad.addEventListener(t, () => { drawing = false; }));
     document.getElementById("signClear").onclick = resetSign;
-    document.getElementById("f-biz").addEventListener("change", ev => { S.biz = ev.target.value; document.getElementById("docsText").innerHTML = docsText(); });
+    document.querySelectorAll(".biz-ck").forEach(c => c.addEventListener("change", () => {
+      S.bizs = [...document.querySelectorAll(".biz-ck:checked")].map(x => x.value);
+      document.querySelectorAll(".bizDocs").forEach(d => { d.style.display = S.bizs.indexOf(d.dataset.k) >= 0 ? "" : "none"; });
+      document.getElementById("noBiz").style.display = S.bizs.length ? "none" : "";
+    }));
     document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => { document.getElementById("rows-" + b.dataset.add).insertAdjacentHTML("beforeend", rowHtml(b.dataset.add)); }));
+    document.getElementById("rows-edu").addEventListener("change", ev => { if (ev.target.classList.contains("rs")) { const o = ev.target.parentNode.querySelector(".ro"); o.style.display = ev.target.value === "기타" ? "" : "none"; } });
   }
-  const rowsOf = g => [...document.querySelectorAll('#rows-' + g + ' .rrow')].map(r => ({ y: r.querySelector(".ry").value.trim(), m: r.querySelector(".rm").value.trim(), c: r.querySelector(".rc").value.trim(), n: r.querySelector(".rn").value.trim() })).filter(x => x.y || x.m || x.c || x.n);
+  const val = (r, c) => (r.querySelector(c) ? r.querySelector(c).value.trim() : "");
+  const rowsOf = g => [...document.querySelectorAll('#rows-' + g + ' .rrow')].map(r => g === "career"
+    ? { sy: val(r, ".sy"), sm: val(r, ".sm"), ey: val(r, ".ey"), em: val(r, ".em"), c: val(r, ".rc") }
+    : { y: val(r, ".ry"), m: val(r, ".rm"), c: val(r, ".rc"), n: g === "edu" ? (val(r, ".rs") === "기타" ? (val(r, ".ro") ? "기타(" + val(r, ".ro") + ")" : "기타") : val(r, ".rs")) : val(r, ".rn") })
+    .filter(x => Object.values(x).some(Boolean));
 
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
@@ -141,14 +158,19 @@
 
   async function submit() {
     const v = id => (document.getElementById(id).value || "").trim();
-    const portrait = (document.querySelector('input[name="f-portrait"]:checked') || {}).value || "";
     const photoFile = document.getElementById("f-photo").files[0];
-    if (!S.biz) return errBox("참여하는 사업을 골라주세요.");
+    if (!S.bizs.length) return errBox("참여하는 사업을 골라주세요.");
     if (!photoFile) return errBox("증명사진을 올려주세요.");
     if (!v("f-birth") || !v("f-email") || !v("f-addr") || !v("f-profile")) return errBox("생년월일·이메일·주소·프로필을 모두 적어주세요.");
-    if (!document.getElementById("f-agreePrivacy").checked) return errBox("개인정보 수집·이용 동의에 체크해 주세요.");
-    if (!portrait) return errBox("초상권 활용 동의서의 동의/미동의를 골라주세요.");
-    if (!document.getElementById("f-agreePledge").checked) return errBox("서약서 내용에 체크해 주세요.");
+    const agree = {};
+    for (const k of S.bizs) {
+      const d = document.querySelector('.bizDocs[data-k="' + k + '"]'), lab = S.forms[k].label;
+      const po = (d.querySelector('input[type="radio"]:checked') || {}).value || "";
+      if (!d.querySelector(".ag-privacy").checked) return errBox(lab + ": 개인정보 수집·이용 동의에 체크해 주세요.");
+      if (!po) return errBox(lab + ": 초상권 활용 동의서의 동의/미동의를 골라주세요.");
+      if (!d.querySelector(".ag-pledge").checked) return errBox(lab + ": 서약서 내용에 체크해 주세요.");
+      agree[k] = { privacy: true, portrait: po, pledge: true };
+    }
     const sign = signed ? signData() : "";
     if (!sign) return errBox("서명을 해주세요.");
     const picked = DOC_TYPES.map(([id, label, type]) => ({ label, type, file: document.getElementById("f-" + id).files[0] })).filter(x => x.file);
@@ -158,7 +180,7 @@
     const btn = document.getElementById("f-submit"); btn.disabled = true; btn.textContent = "만드는 중… (잠시만 기다려 주세요)"; errBox("");
     try {
       const photo = await photoData(photoFile).catch(() => { throw new Error("photo"); });
-      const r = await api({ action: "signDocs", token: TOKEN, biz: S.biz, photo, sign, portrait, agreePrivacy: true, agreePledge: true,
+      const r = await api({ action: "signDocs", token: TOKEN, bizs: S.bizs, agree, photo, sign,
         resume: { birth: v("f-birth"), email: v("f-email"), addr: v("f-addr"), profile: v("f-profile"), edu: rowsOf("edu"), career: rowsOf("career"), cert: rowsOf("cert") } });
       if (!r.ok) throw new Error(r.error || "fail");
       if (picked.length) {
@@ -181,7 +203,7 @@
       const res = await fetch(API_URL + "?token=" + encodeURIComponent(TOKEN));
       const json = await res.json();
       if (!json.ok) throw new Error("invalid");
-      S.name = json.name; S.biz = json.biz || ""; S.forms = json.forms || {}; S.screen = "form"; render();
+      S.name = json.name; S.bizs = json.biz ? [json.biz] : []; S.forms = json.forms || {}; S.screen = "form"; render();
     } catch (err) {
       S.screen = "invalid"; render();
     }
