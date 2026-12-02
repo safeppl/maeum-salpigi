@@ -2,7 +2,7 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbxMM5tEf9X_rOPmpwlOg9MOBW6Q1VEICBxd5GJe7SKUQ9WHW7Cx1OVbFuP4phEA9wzs/exec";
   const CONTACTS = [["사람을 세우는 사람들 더유스", "02-2247-1091", "0222471091"], ["안전한사람들", "031-898-1091", "0318981091", "경기도 용인시 수지구 용구대로2753번길 37-30, 401호 (죽전동)"]];
   // [입력필드 id, 화면에 보일 라벨, 서버에 저장할 서류종류 — Code.gs의 DOC_TYPES와 철자가 같아야 파일명에 종류가 붙어요]
-  const DOC_TYPES = [["resume", "이력서", "이력서"], ["cert", "자격증(있으면)", "자격증"], ["id", "신분증 사본", "신분증사본"], ["bank", "통장 사본", "통장사본"], ["completion", "이수증", "이수증"]];
+  const DOC_TYPES = [["cert", "자격증(있으면)", "자격증"], ["id", "신분증 사본", "신분증사본"], ["bank", "통장 사본", "통장사본"], ["completion", "이수증", "이수증"]];
   const MAX_FILE_MB = 15;
 
   const qs = new URLSearchParams(location.search);
@@ -10,7 +10,7 @@
   const app = document.getElementById("app");
   const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  const S = { screen: "loading", name: "", sending: false, err: "" };
+  const S = { screen: "loading", name: "", sending: false, err: "", biz: "", forms: {} };
 
   async function api(payload) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
@@ -31,14 +31,46 @@
       '<div class="sec-intro"><h2>링크를 확인해 주세요</h2><p class="muted">유효하지 않거나 만료된 링크예요. 담당자에게 다시 문의해 주세요.</p></div>' + contacts();
   }
 
+  const rowHtml = g => '<div class="rrow" data-g="' + g + '" style="display:grid;grid-template-columns:52px 40px 1fr 70px;gap:4px;margin-top:4px"><input class="ry" inputmode="numeric" maxlength="4" placeholder="년"><input class="rm" inputmode="numeric" maxlength="2" placeholder="월"><input class="rc" placeholder="내용"><input class="rn" placeholder="비고"></div>';
+  const group = (g, label) => '<div class="field"><label>' + label + '</label><div id="rows-' + g + '">' + rowHtml(g) + '</div><button type="button" class="btn" data-add="' + g + '" style="margin-top:6px">+ 줄 추가</button></div>';
+  const box = 'style="max-height:220px;overflow:auto;border:1px solid #ccc;border-radius:8px;padding:10px;font-size:13px;line-height:1.6;background:#fafafa;margin-top:6px"';
+
+  function docsText() {
+    const F = S.forms[S.biz]; if (!F) return '<p class="muted">사업을 먼저 골라주세요.</p>';
+    const po = F.portrait.map(e).join("<br>");
+    const pl = '<b>' + F.pledgeHead.map(e).join("<br>") + '</b><br>' + e(S.name) + '은(는) ' + e(F.pledgeWho) + ' 정서안정을 위한 ' + e(F.pledgeRole) + ' 아래와 같이 서약합니다.<br><br>' +
+      ["양성과정을 통해 학습한 활동의 필수적인 교육, 훈련 내용을 준수하고 관리자의 지도, 감독 과정에 반드시 따르겠습니다.", "활동 기간과 시간을 준수하며, 개인적인 사유로 인해 활동 중단 또는 무단으로 불참하거나 활동을 소홀히 하지 않겠습니다.", "수용-공감-격려-지지의 마음을 가지고 대상자들을 대하며, 이들의 비밀을 반드시 보장하고 지키겠습니다.", "활동에 요구되는 기본적인 다음의 업무를 반드시 이행하겠습니다."].map((t, i) => (i + 1) + ". " + e(t)).join("<br>") +
+      "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br><br>1~4항의 활동에 대한 의무와 책임을 다할 것을 엄수하며 이를 이행하지 않을 시 활동 제한 및 활동비 지급 중단 됨을 감수하겠습니다.";
+    return '<div class="field"><label>개인정보 수집 및 이용 동의서</label><div ' + box + '>' + e(F.privacyIntro) + '<br><br>&lt; 개인 정보의 수집 및 이용&gt;<br>' + F.privacyBox.map(e).join("<br>") + '<br><br>또한, 본인이 서명하거나 날인한 동의서의 복사본은 본 사업에 필요한 다양한 자료 수집의 편의를 위해서 원본과 동일하게 유효하다는 것을 인정합니다.</div>' +
+        '<label style="display:block;margin-top:6px"><input type="checkbox" id="f-agreePrivacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다</label></div>' +
+      '<div class="field"><label>초상권 활용 동의서</label><div ' + box + '>' + po + '</div>' +
+        '<label style="margin-right:14px"><input type="radio" name="f-portrait" value="동의"> 동의</label><label><input type="radio" name="f-portrait" value="미동의"> 미동의</label></div>' +
+      '<div class="field"><label>활동가 서약서</label><div ' + box + '>' + pl + '</div>' +
+        '<label style="display:block;margin-top:6px"><input type="checkbox" id="f-agreePledge"> 위 서약 내용을 읽었고 서약합니다</label></div>';
+  }
+
   function formScreen() {
     return '<div class="brand"><b>서류 제출</b><span>안전한더유스</span></div>' +
-      '<div class="sec-intro"><p class="eyebrow">양성교육 이수</p><h2>' + e(S.name) + '님, 서류를 올려주세요</h2>' +
-      '<p class="muted">실전 투입 전 확인이 필요한 서류예요. 해당하는 것만 올리셔도 돼요. 파일 하나당 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요.</p></div>' +
+      '<div class="sec-intro"><p class="eyebrow">양성교육 이수</p><h2>' + e(S.name) + '님, 서류를 작성해 주세요</h2>' +
+      '<p class="muted">이력서를 쓰고, 동의서·서약서를 읽고 서명하면 서류가 자동으로 만들어져 보관돼요. 자격증·신분증·통장 사본은 아래에서 파일로 올려주세요.</p></div>' +
       '<div class="form">' +
+      '<div class="field"><label for="f-biz">참여하는 사업</label><select id="f-biz"><option value="">선택해 주세요</option>' + Object.keys(S.forms).map(k => '<option value="' + e(k) + '"' + (k === S.biz ? " selected" : "") + '>' + e(S.forms[k].label) + '</option>').join("") + '</select></div>' +
+      '<h3 style="margin:18px 0 6px">1. 이력서</h3>' +
+      '<div class="field"><label>증명사진 (필수)</label><input type="file" id="f-photo" accept="image/*"></div>' +
+      '<div class="field"><label for="f-birth">생년월일</label><input id="f-birth" placeholder="예: 1990. 3. 15"></div>' +
+      '<div class="field"><label for="f-email">이메일</label><input id="f-email" type="email" inputmode="email"></div>' +
+      '<div class="field"><label for="f-addr">주소 (도로명 주소)</label><input id="f-addr"></div>' +
+      '<div class="field"><label for="f-profile">프로필 (지원동기와 프로필 또는 자기소개를 자유롭게 작성해주세요)</label><textarea id="f-profile" rows="5"></textarea></div>' +
+      group("edu", "학력 (년·월·내용·비고)") + group("career", "경력") + group("cert", "자격사항 (자격증을 쓰셨다면 사본을 아래에 꼭 올려주세요)") +
+      '<h3 style="margin:18px 0 6px">2. 동의서·서약서</h3><div id="docsText">' + docsText() + '</div>' +
+      '<div class="field"><label>서명 <button type="button" id="signClear" class="btn" style="padding:2px 10px;margin-left:6px">지우기</button></label>' +
+      '<canvas id="signPad" style="width:100%;height:150px;border:1px dashed #999;border-radius:8px;background:#fff;touch-action:none"></canvas>' +
+      '<p class="muted" style="margin:4px 0 0">손가락(또는 마우스)으로 서명해 주세요. 이력서·동의서·서약서에 같은 서명이 들어가요.</p></div>' +
+      '<h3 style="margin:18px 0 6px">3. 사본 파일 올리기 (있는 것만)</h3>' +
+      '<p class="muted">파일 하나당 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요.</p>' +
       DOC_TYPES.map(([id, label]) => '<div class="field"><label for="f-' + id + '">' + e(label) + '</label><input type="file" id="f-' + id + '" accept=".pdf,.jpg,.jpeg,.png,.heic"></div>').join("") +
-      (S.err ? '<p class="err">' + e(S.err) + '</p>' : '') +
-      '<button class="btn btn-primary btn-block" id="f-submit" ' + (S.sending ? "disabled" : "") + '>' + (S.sending ? "올리는 중…" : "제출하기") + '</button>' +
+      '<p class="err" id="f-err"></p>' +
+      '<button class="btn btn-primary btn-block" id="f-submit">제출하기</button>' +
       '</div>' + contacts();
   }
 
@@ -53,8 +85,50 @@
       : S.screen === "done" ? doneScreen()
       : formScreen();
     const btn = document.getElementById("f-submit");
-    if (btn) btn.addEventListener("click", submit);
+    if (btn) { btn.addEventListener("click", submit); initForm(); }
   }
+
+  const errBox = m => { const x = document.getElementById("f-err"); if (x) x.textContent = m || ""; };
+  let signPad, signed = false;
+  function resetSign() {
+    const r = window.devicePixelRatio || 1;
+    signPad.width = Math.round(signPad.clientWidth * r); signPad.height = Math.round(signPad.clientHeight * r);
+    const c = signPad.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, signPad.width, signPad.height);
+    c.lineWidth = 2.5 * r; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#000"; signed = false;
+  }
+  // 서명 주변 여백을 자르고 흰 바탕을 투명하게 해서 문서의 서명란에 알맞게 들어가요(위드워킹 서명패드와 같은 방식)
+  function signData() {
+    const w = signPad.width, h = signPad.height, d = signPad.getContext("2d").getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    if (x1 < 0) return "";
+    x0 = Math.max(0, x0 - 10); y0 = Math.max(0, y0 - 10); x1 = Math.min(w - 1, x1 + 10); y1 = Math.min(h - 1, y1 + 10);
+    const out = document.createElement("canvas"); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+    const oc = out.getContext("2d"); oc.fillStyle = "#fff"; oc.fillRect(0, 0, out.width, out.height); oc.drawImage(signPad, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    const id = oc.getImageData(0, 0, out.width, out.height), px = id.data;
+    for (let i = 0; i < px.length; i += 4) { const a = 255 - Math.min(px[i], px[i + 1], px[i + 2]); px[i] = px[i + 1] = px[i + 2] = 0; px[i + 3] = a; }
+    oc.putImageData(id, 0, 0); return out.toDataURL("image/png");
+  }
+  function photoData(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 700 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.85)); };
+      img.onerror = () => reject(new Error("photo_fail"));
+      img.src = url;
+    });
+  }
+  function initForm() {
+    signPad = document.getElementById("signPad"); resetSign();
+    let drawing = false;
+    const pos = ev => { const b = signPad.getBoundingClientRect(), r = signPad.width / b.width; return [(ev.clientX - b.left) * r, (ev.clientY - b.top) * r]; };
+    signPad.addEventListener("pointerdown", ev => { if (!signed && signPad.width !== Math.round(signPad.clientWidth * (window.devicePixelRatio || 1))) resetSign(); drawing = true; signPad.setPointerCapture(ev.pointerId); const c = signPad.getContext("2d"); c.beginPath(); c.moveTo(...pos(ev)); });
+    signPad.addEventListener("pointermove", ev => { if (!drawing) return; const c = signPad.getContext("2d"); c.lineTo(...pos(ev)); c.stroke(); signed = true; });
+    ["pointerup", "pointercancel"].forEach(t => signPad.addEventListener(t, () => { drawing = false; }));
+    document.getElementById("signClear").onclick = resetSign;
+    document.getElementById("f-biz").addEventListener("change", ev => { S.biz = ev.target.value; document.getElementById("docsText").innerHTML = docsText(); });
+    document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => { document.getElementById("rows-" + b.dataset.add).insertAdjacentHTML("beforeend", rowHtml(b.dataset.add)); }));
+  }
+  const rowsOf = g => [...document.querySelectorAll('#rows-' + g + ' .rrow')].map(r => ({ y: r.querySelector(".ry").value.trim(), m: r.querySelector(".rm").value.trim(), c: r.querySelector(".rc").value.trim(), n: r.querySelector(".rn").value.trim() })).filter(x => x.y || x.m || x.c || x.n);
 
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
@@ -66,19 +140,38 @@
   }
 
   async function submit() {
+    const v = id => (document.getElementById(id).value || "").trim();
+    const portrait = (document.querySelector('input[name="f-portrait"]:checked') || {}).value || "";
+    const photoFile = document.getElementById("f-photo").files[0];
+    if (!S.biz) return errBox("참여하는 사업을 골라주세요.");
+    if (!photoFile) return errBox("증명사진을 올려주세요.");
+    if (!v("f-birth") || !v("f-email") || !v("f-addr") || !v("f-profile")) return errBox("생년월일·이메일·주소·프로필을 모두 적어주세요.");
+    if (!document.getElementById("f-agreePrivacy").checked) return errBox("개인정보 수집·이용 동의에 체크해 주세요.");
+    if (!portrait) return errBox("초상권 활용 동의서의 동의/미동의를 골라주세요.");
+    if (!document.getElementById("f-agreePledge").checked) return errBox("서약서 내용에 체크해 주세요.");
+    const sign = signed ? signData() : "";
+    if (!sign) return errBox("서명을 해주세요.");
     const picked = DOC_TYPES.map(([id, label, type]) => ({ label, type, file: document.getElementById("f-" + id).files[0] })).filter(x => x.file);
-    if (!picked.length) { S.err = "서류를 하나 이상 올려주세요."; render(); return; }
     const tooBig = picked.find(x => x.file.size > MAX_FILE_MB * 1024 * 1024);
-    if (tooBig) { S.err = tooBig.label + " 파일이 " + MAX_FILE_MB + "MB를 넘어요. 더 작은 파일로 올려주세요."; render(); return; }
+    if (tooBig) return errBox(tooBig.label + " 파일이 " + MAX_FILE_MB + "MB를 넘어요. 더 작은 파일로 올려주세요.");
 
-    S.err = ""; S.sending = true; render();
+    const btn = document.getElementById("f-submit"); btn.disabled = true; btn.textContent = "만드는 중… (잠시만 기다려 주세요)"; errBox("");
     try {
-      const files = await Promise.all(picked.map(async x => ({ type: x.type, name: x.file.name, mime: x.file.type, data: await fileToBase64(x.file) })));
-      const r = await api({ action: "uploadDocs", token: TOKEN, files });
+      const photo = await photoData(photoFile).catch(() => { throw new Error("photo"); });
+      const r = await api({ action: "signDocs", token: TOKEN, biz: S.biz, photo, sign, portrait, agreePrivacy: true, agreePledge: true,
+        resume: { birth: v("f-birth"), email: v("f-email"), addr: v("f-addr"), profile: v("f-profile"), edu: rowsOf("edu"), career: rowsOf("career"), cert: rowsOf("cert") } });
       if (!r.ok) throw new Error(r.error || "fail");
-      S.screen = "done"; S.sending = false; render();
+      if (picked.length) {
+        const files = await Promise.all(picked.map(async x => ({ type: x.type, name: x.file.name, mime: x.file.type, data: await fileToBase64(x.file) })));
+        const u = await api({ action: "uploadDocs", token: TOKEN, files });
+        if (!u.ok) throw new Error("upload");
+      }
+      S.screen = "done"; render();
     } catch (err) {
-      S.err = "제출하지 못했어요. 다시 시도해 주세요."; S.sending = false; render();
+      btn.disabled = err.message === "upload"; btn.textContent = "제출하기";   // 서류는 이미 만들어졌으니 다시 누르면 중복 생성돼요
+      errBox(err.message === "photo" ? "사진을 읽지 못했어요. JPG나 PNG 사진으로 다시 올려주세요."
+        : err.message === "upload" ? "서류는 만들어졌어요. 사본 파일 올리기만 실패했으니 담당자에게 사본을 따로 전달해 주세요."
+        : "제출하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
   }
 
@@ -88,7 +181,7 @@
       const res = await fetch(API_URL + "?token=" + encodeURIComponent(TOKEN));
       const json = await res.json();
       if (!json.ok) throw new Error("invalid");
-      S.name = json.name; S.screen = "form"; render();
+      S.name = json.name; S.biz = json.biz || ""; S.forms = json.forms || {}; S.screen = "form"; render();
     } catch (err) {
       S.screen = "invalid"; render();
     }

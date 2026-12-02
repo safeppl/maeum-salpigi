@@ -102,7 +102,7 @@ function renderList() {
   const rows = DATA.applicants.filter(p => (!q || p.name.indexOf(q) >= 0) && (!biz || (p.assignments || []).some(a => a.biz === biz)));
   document.getElementById("list").innerHTML = rows.map(p =>
     '<div class="p-item' + (p.rowIndex === activeRow ? " on" : "") + '" data-row="' + p.rowIndex + '">' +
-      '<b>' + esc(p.name) + '</b>' +
+      '<b>' + esc(p.name) + '</b>' + ((p.appliedAt || "").slice(0, 4) ? ' <span class="m">' + esc(p.appliedAt.slice(0, 4)) + '년</span>' : '') +
       '<span class="p-meta">' + esc(p.status) + ' · ' + esc(roleNames(p.roles)) + (p.assignments && p.assignments.length ? ' · ' + esc(assignText(p)) : '') + '</span></div>'
   ).join("") || '<div class="msg">해당하는 신청자가 없어요.</div>';
   document.querySelectorAll(".p-item").forEach(el => el.addEventListener("click", () => {
