@@ -77,7 +77,9 @@
       '<p class="muted" style="margin:4px 0 0">손가락(또는 마우스)으로 서명해 주세요. 이력서·동의서·서약서에 같은 서명이 들어가요.</p></div>' +
       '<h3 style="margin:18px 0 6px">3. 사본 파일 올리기 (있는 것만)</h3>' +
       '<p class="muted">파일 하나당 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요.</p>' +
-      DOC_TYPES.map(([id, label]) => '<div class="field"><label for="f-' + id + '">' + e(label) + '</label><input type="file" id="f-' + id + '" accept=".pdf,.jpg,.jpeg,.png,.heic"></div>').join("") +
+      DOC_TYPES.map(([id, label, type]) => { const have = ((S.saved && S.saved.uploaded) || []).filter(x => x.type === type);
+        return '<div class="field"><label for="f-' + id + '">' + e(label) + '</label><input type="file" id="f-' + id + '" accept=".pdf,.jpg,.jpeg,.png,.heic">' +
+          (have.length ? '<p class="muted" style="margin:4px 0 0">✓ 이미 올린 파일: ' + have.map(x => e(x.name)).join(", ") + ' (그대로 두면 유지돼요. 새 파일을 고르면 추가로 저장돼요)</p>' : '') + '</div>'; }).join("") +
       '<p class="err" id="f-err"></p>' +
       '<button class="btn btn-primary btn-block" id="f-submit">제출하기</button>' +
       '</div>' + contacts();
@@ -118,7 +120,13 @@
     });
   }
 
-  const errBox = m => { const x = document.getElementById("f-err"); if (x) x.textContent = m || ""; };
+  const errBox = m => { const x = document.getElementById("f-err"); if (!x) return; if (Array.isArray(m)) x.innerHTML = m.join("<br>"); else x.textContent = m || ""; };
+  const ERR_KO = { missing_fields: "필수 입력이 비어 있어요", missing_agree: "동의·서약 체크가 빠졌어요", bad_image: "사진·서명 형식이 올바르지 않아요", missing_photo: "증명사진이 없어요", missing_sign: "서명이 없어요", bad_biz: "사업 정보가 올바르지 않아요", not_found: "링크가 유효하지 않아요", missing_token: "링크가 유효하지 않아요", busy: "서버가 바빠요. 잠시 뒤 다시 눌러주세요", no_files: "파일이 비어 있어요" };
+  const whyOf = err => err && err.name === "AbortError" ? "시간이 초과됐어요(1분)" : err && ERR_KO[err.message] ? ERR_KO[err.message] : err && /Failed to fetch|NetworkError|Load failed/i.test(err.message || "") ? "인터넷 연결 또는 서버 응답 오류" : (err && err.message) || "알 수 없는 오류";
+  const mark = el => { if (el) { el.setAttribute("data-bad", "1"); el.style.outline = "2px solid #d33"; el.style.outlineOffset = "2px"; } };
+  const clearMarks = () => document.querySelectorAll("[data-bad]").forEach(el => { el.removeAttribute("data-bad"); el.style.outline = ""; el.style.outlineOffset = ""; });
+  const fileKey = x => x.type + "|" + x.file.name + "|" + x.file.size;
+  const sentFiles = new Set();
   let signPad, signed = false;
   function resetSign() {
     const r = window.devicePixelRatio || 1;
@@ -180,42 +188,55 @@
 
   async function submit() {
     const v = id => (document.getElementById(id).value || "").trim();
+    clearMarks();
+    const problems = [];   // [{el, msg}] — 빠진 것을 한 번에 모두 알려줘요
+    const need = (ok, el, msg) => { if (!ok) problems.push({ el, msg }); };
     const photoFile = document.getElementById("f-photo").files[0];
-    if (!S.bizs.length) return errBox("참여하는 사업을 골라주세요.");
-    if (!photoFile && !(S.saved && S.saved.hasPhoto)) return errBox("증명사진을 올려주세요.");
-    if (!v("f-birth") || !v("f-email") || !v("f-addr") || !v("f-profile")) return errBox("생년월일·이메일·주소·프로필을 모두 적어주세요.");
+    need(S.bizs.length > 0, document.querySelector(".biz-ck").closest(".field"), "참여하는 사업을 골라주세요");
+    need(photoFile || (S.saved && S.saved.hasPhoto), document.getElementById("f-photo"), "증명사진을 올려주세요");
+    [["f-birth", "생년월일"], ["f-email", "이메일"], ["f-addr", "주소"], ["f-profile", "프로필"]].forEach(([id, lab]) => need(v(id), document.getElementById(id), lab + "을(를) 적어주세요"));
     const agree = {};
     for (const k of S.bizs) {
-      const d = document.querySelector('.bizDocs[data-k="' + k + '"]'), lab = S.forms[k].label;
+      const d = document.querySelector('.bizDocs[data-k="' + k + '"]'), lab = S.forms[k].label.replace(/\(.*\)$/, "");
       const po = (d.querySelector('input[type="radio"]:checked') || {}).value || "";
-      if (!d.querySelector(".ag-privacy").checked) return errBox(lab + ": 개인정보 수집·이용 동의에 체크해 주세요.");
-      if (!po) return errBox(lab + ": 초상권 활용 동의서의 동의/미동의를 골라주세요.");
-      if (!d.querySelector(".ag-pledge").checked) return errBox(lab + ": 서약서 내용에 체크해 주세요.");
+      need(d.querySelector(".ag-privacy").checked, d.querySelector(".ag-privacy").parentNode, lab + ": 개인정보 수집·이용 동의 체크");
+      need(po, d.querySelectorAll(".field")[1], lab + ": 초상권 동의/미동의 선택");
+      need(d.querySelector(".ag-pledge").checked, d.querySelector(".ag-pledge").parentNode, lab + ": 서약서 체크");
       agree[k] = { privacy: true, portrait: po, pledge: true };
     }
     const sign = signed ? signData() : "";
-    if (!sign) return errBox("서명을 해주세요.");
-    const picked = DOC_TYPES.map(([id, label, type]) => ({ label, type, file: document.getElementById("f-" + id).files[0] })).filter(x => x.file);
-    const tooBig = picked.find(x => x.file.size > MAX_FILE_MB * 1024 * 1024);
-    if (tooBig) return errBox(tooBig.label + " 파일이 " + MAX_FILE_MB + "MB를 넘어요. 더 작은 파일로 올려주세요.");
+    need(sign, signPad, "서명");
+    const picked = DOC_TYPES.map(([id, label, type]) => ({ label, type, file: document.getElementById("f-" + id).files[0], el: document.getElementById("f-" + id) })).filter(x => x.file);
+    picked.forEach(x => need(x.file.size <= MAX_FILE_MB * 1024 * 1024, x.el, x.label + " 파일이 " + MAX_FILE_MB + "MB를 넘어요(더 작은 파일로)"));
+    if (problems.length) {
+      problems.forEach(p => mark(p.el));
+      errBox(["<b>아래 항목을 확인해 주세요 (빨간 테두리로 표시했어요)</b>"].concat(problems.map(p => "• " + e(p.msg))));
+      const first = problems.find(p => p.el); if (first) first.el.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
 
     const btn = document.getElementById("f-submit"); btn.disabled = true; btn.textContent = "만드는 중… (사업별로 동시에 만들어요, 잠시만 기다려 주세요)"; errBox("");
-    try {
-      const photo = photoFile ? await photoData(photoFile).catch(() => { throw new Error("photo"); }) : "";
-      const resume = { birth: v("f-birth"), email: v("f-email"), addr: v("f-addr"), profile: v("f-profile"), edu: rowsOf("edu"), career: rowsOf("career"), cert: rowsOf("cert") };
-      const filesP = picked.length ? Promise.all(picked.map(async x => ({ type: x.type, name: x.file.name, mime: x.file.type, data: await fileToBase64(x.file) }))).then(files => api({ action: "uploadDocs", token: TOKEN, files })).then(u => { if (!u.ok) throw new Error("upload"); }) : Promise.resolve();
-      // 사업마다 따로, 동시에 요청해서 문서 만드는 시간이 사업 수만큼 늘지 않게 해요(사진은 첫 요청만 저장)
-      const docsP = S.bizs.map((k, i) => api({ action: "signDocs", token: TOKEN, bizs: [k], allBizs: S.bizs, agree: { [k]: agree[k] }, photo, savePhoto: i === 0, sign, resume }).then(r => { if (!r.ok) throw new Error(r.error || "fail"); }));
-      const results = await Promise.allSettled(docsP.concat([filesP]));
-      const bad = results.find(x => x.status === "rejected");
-      if (bad) throw bad.reason;
-      S.saved = { resume, bizs: S.bizs, hasPhoto: true }; S.screen = "done"; render();   // 방금 낸 내용을 "수정하기"에서 바로 불러와요
-    } catch (err) {
-      btn.disabled = err.message === "upload"; btn.textContent = "제출하기";   // 서류는 이미 만들어졌으니 다시 누르면 중복 생성돼요
-      errBox(err.message === "photo" ? "사진을 읽지 못했어요. JPG나 PNG 사진으로 다시 올려주세요."
-        : err.message === "upload" ? "서류는 만들어졌어요. 사본 파일 올리기만 실패했으니 담당자에게 사본을 따로 전달해 주세요."
-        : "제출하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    let photo = "";
+    if (photoFile) {
+      try { photo = await photoData(photoFile); }
+      catch (err) { btn.disabled = false; btn.textContent = "제출하기"; mark(document.getElementById("f-photo")); return errBox("증명사진을 읽지 못했어요. JPG나 PNG 사진으로 다시 올려주세요."); }
     }
+    const resume = { birth: v("f-birth"), email: v("f-email"), addr: v("f-addr"), profile: v("f-profile"), edu: rowsOf("edu"), career: rowsOf("career"), cert: rowsOf("cert") };
+    const tasks = [];   // {label, run, file?}
+    S.bizs.forEach((k, i) => tasks.push({ label: S.forms[k].label.replace(/\(.*\)$/, "") + " 서류 만들기", run: () => api({ action: "signDocs", token: TOKEN, bizs: [k], allBizs: S.bizs, agree: { [k]: agree[k] }, photo, savePhoto: i === 0, sign, resume }).then(r => { if (!r.ok) throw new Error(r.error || "fail"); }) }));
+    // 사본 파일은 하나씩 따로 올려서 어느 파일이 안 됐는지 알 수 있고, 한 번 올라간 파일은 다시 누를 때 건너뛰어요
+    picked.filter(x => !sentFiles.has(fileKey(x))).forEach(x => tasks.push({ label: x.label + " 파일 올리기(" + x.file.name + ")", file: x,
+      run: async () => { const u = await api({ action: "uploadDocs", token: TOKEN, files: [{ type: x.type, name: x.file.name, mime: x.file.type, data: await fileToBase64(x.file) }] }); if (!u.ok) throw new Error(u.error || "fail"); sentFiles.add(fileKey(x)); } }));
+    const results = await Promise.allSettled(tasks.map(t => t.run()));
+    const fails = results.map((r, i) => r.status === "rejected" ? { t: tasks[i], err: r.reason } : null).filter(Boolean);
+    if (!fails.length) {
+      const up = ((S.saved && S.saved.uploaded) || []).concat(picked.map(x => ({ type: x.type, name: x.file.name })));
+      S.saved = { resume, bizs: S.bizs, hasPhoto: true, uploaded: up }; S.screen = "done"; render(); return;   // 방금 낸 내용을 "수정하기"에서 바로 불러와요
+    }
+    btn.disabled = false; btn.textContent = "다시 제출하기";
+    fails.forEach(f => { if (f.t.file) mark(f.t.file.el); });
+    errBox(["<b>제출하지 못한 항목이 있어요</b>"].concat(fails.map(f => "• " + e(f.t.label) + " — " + e(whyOf(f.err))))
+      .concat(['<span class="muted">나머지 ' + (tasks.length - fails.length) + '건은 처리됐어요. 다시 누르면 실패한 파일만 다시 올리고, 서류는 새로 만들어요(이전 PDF는 휴지통으로).</span>']));
   }
 
   async function init() {
