@@ -79,7 +79,7 @@
       '<p class="muted">파일 하나당 ' + MAX_FILE_MB + 'MB까지 올릴 수 있어요.</p>' +
       DOC_TYPES.map(([id, label, type]) => { const have = ((S.saved && S.saved.uploaded) || []).filter((x, i, a) => x.type === type && a.findIndex(y => y.type === x.type && y.name === x.name) === i);
         return '<div class="field"><label for="f-' + id + '">' + e(label) + '</label><input type="file" id="f-' + id + '" accept=".pdf,.jpg,.jpeg,.png,.heic">' +
-          (have.length ? '<p class="muted" style="margin:4px 0 0">✓ 이미 올린 파일: ' + have.map(x => e(x.name)).join(", ") + ' (그대로 두면 유지돼요. 새 파일을 고르면 추가로 저장돼요)</p>' : '') + '</div>'; }).join("") +
+          (have.length ? '<p class="muted" style="margin:4px 0 0">✓ 이미 올린 파일: ' + have.map(x => e(x.name)).join(", ") + (type === "자격증" ? ' (그대로 두면 유지돼요. 새 파일을 고르면 추가로 저장돼요)' : ' (그대로 두면 유지돼요. 새 파일을 고르면 이전 파일을 대신해요)') + '</p>' : '') + '</div>'; }).join("") +
       '<p class="err" id="f-err"></p>' +
       '<button class="btn btn-primary btn-block" id="f-submit">제출하기</button>' +
       '</div>' + contacts();
