@@ -50,7 +50,7 @@
   function formScreen() {
     return '<div class="brand"><b>동행활동가·일경험 코치 신청</b><span>안전한더유스</span></div>' +
       '<div class="sec-intro"><p class="eyebrow">상시 접수</p><h2>함께해 주실 분을 찾아요</h2>' +
-      '<p class="muted"><b>동행활동가</b>는 청년과 1:1로 동행하며 정서를 지원해요(미래내일일경험 사업에서는 <b>동행코치</b>로 불러요). <b>일경험 코치</b>는 도봉·용인 등 지역사업의 자기주도 일경험 참여자를 멘토링하고 주 10시간 이상 활동을 인증해요. 둘 다 지원하셔도 돼요.</p></div>' +
+      '<p class="muted"><b>동행활동가</b>는 청년과 1:1로 동행하며 정서를 지원해요(미래내일일경험 사업에서는 <b>동행코치</b>로 불러요). <b>일경험 코치</b>는 도봉·용인 등 지역사업의 자기주도형 일경험 참여자를 멘토링하고 주 10시간 이상 활동을 인증해요. 둘 다 지원하셔도 돼요.</p></div>' +
       '<div class="form">' +
       '<div class="field"><label>이름</label><input type="text" id="f-name"></div>' +
       '<div class="field"><label>연락처</label><input type="tel" id="f-phone" placeholder="010-0000-0000"></div>' +

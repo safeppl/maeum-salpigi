@@ -34,11 +34,11 @@
   }
 
   function noTokenScreen() {
-    return '<div class="sec-intro"><p class="eyebrow">자기주도적 일경험</p><h2>개인 링크로 들어와 주세요</h2>' +
+    return '<div class="sec-intro"><p class="eyebrow">자기주도형 일경험</p><h2>개인 링크로 들어와 주세요</h2>' +
       '<p class="muted">코치나 담당자에게 받은 링크로 다시 들어와 주시면 내 출퇴근 현황과 보상금을 볼 수 있어요.</p></div>' + contacts();
   }
   function errorScreen() {
-    return '<div class="sec-intro"><p class="eyebrow">자기주도적 일경험</p><h2>불러오지 못했어요</h2>' +
+    return '<div class="sec-intro"><p class="eyebrow">자기주도형 일경험</p><h2>불러오지 못했어요</h2>' +
       '<p class="muted">' + e(S.err || "잠시 뒤 다시 열어 주세요.") + '</p>' +
       '<button class="btn btn-primary btn-block" onclick="location.reload()">다시 시도하기</button></div>' + contacts();
   }
@@ -214,7 +214,7 @@
   }
   function homeScreen() {
     const st = S.status;
-    return '<div class="brand"><b>자기주도적 일경험</b><span>안전한더유스</span></div>' +
+    return '<div class="brand"><b>자기주도형 일경험</b><span>안전한더유스</span></div>' +
       '<div class="result-head"><h1>' + e(st.name) + '님</h1><span class="chip info">' + e(st.stage) + '</span></div>' +
       promiseCard() + groupCard(st) + planHomeCard(st) + contacts();
   }
@@ -268,7 +268,7 @@
 
   function planScreen(optional) {
     const st = S.status, plan = st.plan;
-    return '<div class="brand"><b>자기주도적 일경험</b><span>안전한더유스</span></div>' +
+    return '<div class="brand"><b>자기주도형 일경험</b><span>안전한더유스</span></div>' +
       '<div class="result-head"><h1>' + e(st.name) + '님</h1><span class="chip info">' + e(st.stage) + '</span></div>' +
       (st.checkinAllowed ? "" : promiseCard()) +
       (optional ? '<button class="btn btn-ghost btn-sm" id="plan-back">← 돌아가기</button>' : '') +
@@ -287,7 +287,7 @@
 
   function dashboard() {
     const st = S.status;
-    return '<div class="brand"><b>자기주도적 일경험</b><span>안전한더유스</span></div>' +
+    return '<div class="brand"><b>자기주도형 일경험</b><span>안전한더유스</span></div>' +
       '<div class="result-head"><h1>' + e(st.name) + '님</h1><span class="chip info">' + e(st.stage) + '</span></div>' +
       (st.thisWeekHours < st.weeklyMinHours
         ? '<div class="banner warn"><b>이번 주 ' + (st.weeklyMinHours - st.thisWeekHours) + '시간 더 필요해요.</b> 주 최소 ' + st.weeklyMinHours + '시간을 채워야 그 주가 보상금 계산에 들어가요.</div>'
@@ -300,7 +300,7 @@
 
   function render() {
     let body;
-    if (S.screen === "loading") body = '<div class="sec-intro"><p class="eyebrow">자기주도적 일경험</p><h2>불러오는 중…</h2></div>';
+    if (S.screen === "loading") body = '<div class="sec-intro"><p class="eyebrow">자기주도형 일경험</p><h2>불러오는 중…</h2></div>';
     else if (S.screen === "no-token") body = noTokenScreen();
     else if (S.screen === "error") body = errorScreen();
     else if (S.view === "group") body = groupScreen();
