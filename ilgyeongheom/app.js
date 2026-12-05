@@ -214,7 +214,7 @@
   }
   function homeScreen() {
     const st = S.status;
-    return '<div class="brand"><b>자기주도형 일경험</b><span>안전한더유스</span></div>' +
+    return '<div class="brand"><b>나의 활동일지</b><span>안전한더유스 · 자기주도형 일경험 〈위드웤〉</span></div>' +
       '<div class="result-head"><h1>' + e(st.name) + '님</h1><span class="chip info">' + e(st.stage) + '</span></div>' +
       promiseCard() + groupCard(st) + planHomeCard(st) + contacts();
   }
@@ -268,7 +268,7 @@
 
   function planScreen(optional) {
     const st = S.status, plan = st.plan;
-    return '<div class="brand"><b>자기주도형 일경험</b><span>안전한더유스</span></div>' +
+    return '<div class="brand"><b>나의 활동일지</b><span>안전한더유스 · 자기주도형 일경험 〈위드웤〉</span></div>' +
       '<div class="result-head"><h1>' + e(st.name) + '님</h1><span class="chip info">' + e(st.stage) + '</span></div>' +
       (st.checkinAllowed ? "" : promiseCard()) +
       (optional ? '<button class="btn btn-ghost btn-sm" id="plan-back">← 돌아가기</button>' : '') +
@@ -287,7 +287,7 @@
 
   function dashboard() {
     const st = S.status;
-    return '<div class="brand"><b>자기주도형 일경험</b><span>안전한더유스</span></div>' +
+    return '<div class="brand"><b>나의 활동일지</b><span>안전한더유스 · 자기주도형 일경험 〈위드웤〉</span></div>' +
       '<div class="result-head"><h1>' + e(st.name) + '님</h1><span class="chip info">' + e(st.stage) + '</span></div>' +
       (st.thisWeekHours < st.weeklyMinHours
         ? '<div class="banner warn"><b>이번 주 ' + (st.weeklyMinHours - st.thisWeekHours) + '시간 더 필요해요.</b> 주 최소 ' + st.weeklyMinHours + '시간을 채워야 그 주가 보상금 계산에 들어가요.</div>'
