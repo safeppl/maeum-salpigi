@@ -278,12 +278,12 @@
 
   // 2026-12-07: 참여 서약서 및 보상금 지급 확인서. 동의서를 내야 출퇴근 기록을 시작할 수 있어요(문구는 서버가 사업별로 채워 보내요).
   function consentScreen() {
-    const st = S.status, f = S.cf || (S.cf = { birth: "", phone: st.phone || "", bank: "", account: "" });
+    const st = S.status, f = S.cf || (S.cf = { rrn: "", phone: st.phone || "", bank: "", account: "" });
     return '<div class="brand"><b>참여 서약서 및 보상금 지급 확인서</b><span>안전한더유스 · 자기주도형 일경험</span></div>' +
       '<div class="banner"><b>' + e(st.name) + '님, 출퇴근 기록을 시작하기 전에 아래 내용을 읽고 서명해 주세요.</b></div>' +
       '<div class="panel consent-doc" style="max-height:380px;overflow:auto;font-size:14px;line-height:1.6">' + (st.consentHtml || "") + '</div>' +
       '<div class="panel"><h3>서약자 및 수령 계좌 정보</h3>' +
-      '<div class="field"><label>생년월일</label><input type="date" id="c-birth" value="' + e(f.birth) + '"></div>' +
+      '<div class="field"><label>주민등록번호 <small>(원천징수 신고용 · 암호화 보관)</small></label><input id="c-rrn" inputmode="numeric" autocomplete="off" placeholder="900101-1234567" value="' + e(f.rrn) + '"></div>' +
       '<div class="field"><label>연락처</label><input id="c-phone" inputmode="tel" value="' + e(f.phone) + '"></div>' +
       '<div class="field"><label>은행</label><input id="c-bank" placeholder="예: 국민은행" value="' + e(f.bank) + '"></div>' +
       '<div class="field"><label>계좌번호 (본인 명의)</label><input id="c-acct" inputmode="numeric" placeholder="숫자만" value="' + e(f.account) + '"></div>' +
@@ -298,20 +298,20 @@
     const pad = makePad("c-pad", "c-clr"); if (!pad) return;
     document.getElementById("c-go").onclick = async () => {
       const v = id => document.getElementById(id).value.trim(), f = S.cf;
-      Object.assign(f, { birth: v("c-birth"), phone: v("c-phone"), bank: v("c-bank"), account: v("c-acct") });
+      Object.assign(f, { rrn: v("c-rrn"), phone: v("c-phone"), bank: v("c-bank"), account: v("c-acct") });
       [0, 1, 2].forEach(i => { f["ag" + i] = document.getElementById("c-ag" + i).checked; });
-      const miss = !f.birth ? "생년월일" : f.phone.replace(/\D/g, "").length < 9 ? "연락처" : !f.bank ? "은행" : f.account.replace(/\D/g, "").length < 6 ? "계좌번호" : "";
+      const miss = f.rrn.replace(/\D/g, "").length !== 13 ? "주민등록번호" : f.phone.replace(/\D/g, "").length < 9 ? "연락처" : !f.bank ? "은행" : f.account.replace(/\D/g, "").length < 6 ? "계좌번호" : "";
       if (miss) { S.cerr = miss + "을(를) 확인해 주세요."; render(); return; }
       if (!(f.ag0 && f.ag1 && f.ag2)) { S.cerr = "필수 동의 3개에 모두 체크해 주세요."; render(); return; }
       if (!pad.signed()) { S.cerr = "서명을 해 주세요."; render(); return; }
       const signData = pad.png();
       S.cerr = ""; S.csending = true; render();
       try {
-        const res = await api({ action: "consentSign", token, birth: f.birth, phone: f.phone, bank: f.bank, account: f.account, agreePledge: true, agreePrivacy: true, agreeThird: true, signData: signData });
+        const res = await api({ action: "consentSign", token, rrn: f.rrn, phone: f.phone, bank: f.bank, account: f.account, agreePledge: true, agreePrivacy: true, agreeThird: true, signData: signData });
         if (!res.ok && res.error !== "already") throw new Error(res.error || "fail");
         S.csending = false; S.cf = null; await load();
       } catch (err) {
-        const M = { bad_birth: "생년월일을 확인해 주세요.", missing_field: "연락처·은행·계좌번호를 확인해 주세요.", not_agreed: "필수 동의 3개에 모두 체크해 주세요.", bad_sign: "서명을 다시 해 주세요." };
+        const M = { bad_rrn: "주민등록번호를 확인해 주세요.", missing_field: "연락처·은행·계좌번호를 확인해 주세요.", not_agreed: "필수 동의 3개에 모두 체크해 주세요.", bad_sign: "서명을 다시 해 주세요." };
         S.cerr = M[err.message] || "제출하지 못했어요. 잠시 뒤 다시 시도해 주세요."; S.csending = false; render();
       }
     };
