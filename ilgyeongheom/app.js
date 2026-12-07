@@ -47,9 +47,12 @@
     // 2026-12-02: '주 최소 N시간'은 사업별 보상 설정의 주기준시간(참여자별 조정이 있으면 그 값)을 그대로 보여줘요 — 보상금 계산 기준과 항상 같아요.
     const dMin = st.weeklyMinHours;
     const left = Math.max(0, dMin - st.thisWeekHours);
+    // 한도 남은 시간 = 1인당 한도 − 지금까지 인정된 시간(쌓인 금액 ÷ 시급, 계획 초과·주 상한·기간 밖 제외 후)
+    const capLeft = st.totalCapHours > 0 && st.hourlyRate > 0 ? Math.max(0, Math.round((st.totalCapHours - (st.accruedAmount || 0) / st.hourlyRate) * 100) / 100) : null;
     return '<div class="kpis">' +
       '<div class="kpi"><small>이번 주 (월~일)</small><b>' + st.thisWeekHours + 'h</b></div>' +
-      '<div class="kpi' + (left > 0 ? ' alert' : '') + '"><small>' + (st.totalCapHours > 0 ? '총 ' + st.totalCapHours + '시간 중 ' : '') + '주 최소 ' + dMin + '시간</small><b>' + (left > 0 ? left + 'h 남음' : '충족') + '</b></div>' +
+      '<div class="kpi' + (left > 0 ? ' alert' : '') + '"><small>이번 주 최소 ' + dMin + '시간</small><b>' + (left > 0 ? left + 'h 남음' : '충족') + '</b></div>' +
+      (capLeft != null ? '<div class="kpi"><small>총 한도 ' + st.totalCapHours + '시간 중</small><b>' + capLeft + 'h 남음</b></div>' : '') +
       '<div class="kpi"><small>지금까지 예상 보상금</small><b style="font-size:18px">' + won(st.unpaidAmount != null ? st.unpaidAmount : st.monthEstimate) + '</b>' +
         (st.paidAmount > 0 ? '<small style="display:block;margin-top:2px">쌓인 ' + won(st.accruedAmount) + ' 중 ' + won(st.paidAmount) + ' 지급됨</small>' : '') + '</div>' +
       '</div>';

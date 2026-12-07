@@ -305,6 +305,7 @@
         return '<details class="bz-d" data-k="bz:' + e(b) + '"' + (S.open["bz:" + b] ? " open" : "") + '><summary>' + summary + '</summary>' +
           '<div class="bz-grid">' + fld(b, "rate", "시급(원)", s.rate, String(df.rate)) + fld(b, "capHours", "1인당 한도 시간", s.capHours, "제한없음") + fld(b, "headcount", "참여자 수(명)", s.headcount, "명") + fld(b, "start", "사업 시작일", s.start, "") + fld(b, "end", "사업 종료일", s.end, "") +
           fld(b, "weeks", "기간(주)", s.weeks, "자동", true) + fld(b, "capAmount", "1인당 한도 금액(원)", s.capAmount, "자동", true) + fld(b, "budget", "총예산(원)", s.budget, "자동", true) + fld(b, "minHours", "주 기준시간", s.minHours, String(df.minHours), true) + fld(b, "payCap", "주 지급 상한(시간)", s.payCap, "제한없음", true) + '</div>' +
+          '<div class="coach-meta" data-bzhint="' + e(b) + '" style="color:var(--accent)"></div>' +
           '<div class="coach-meta">발생 ' + won(used) + ' · 지급 ' + won(paid) + (s.budget ? ' · 잔여 ' + won(Math.max(0, s.budget - used)) + (used > s.budget ? ' <b style="color:#C0392B">⚠ 총예산 초과</b>' : "") : " · 총예산 미설정") + (s.headcount && ps.length > s.headcount ? ' · <b style="color:#C0392B">⚠ 정원(' + s.headcount + '명)보다 현재 인원이 많아요</b>' : "") + '</div>' +
           '<div class="coach-meta"><b>주 지급 상한</b>은 한도 시간을 사업 기간 전체에 고르게 나눠(한도 시간 ÷ 기간(주)) 한 주에 인정하는 최대 시간이에요. 한 달에 한도를 다 써서 남은 기간이 비는 일을 막아요. 비우면 제한 없음.</div>' +
           '<div><button class="btn btn-primary btn-sm" data-savebz="' + e(b) + '">저장</button></div></details>'; }).join("") + '</div>';
@@ -319,7 +320,15 @@
     if (hrs > 0) {
       const amt = Math.round(rate * hrs); q("capAmount").value = amt;
       if (hc > 0) q("budget").value = amt * hc;
-      if (wk > 0) { const mn = Math.floor(hrs / wk); if (mn >= 1) q("minHours").value = Math.min(40, mn); q("payCap").value = Math.round(hrs / wk * 10) / 10; }
+      // 주 기준시간·주 지급 상한은 비어 있을 때만 채워요. 직접 정한 값은 그대로 두고, 자동값과 다르면 아래에 안내만 해요.
+      const hint = document.querySelector('[data-bzhint="' + biz + '"]');
+      if (wk > 0) {
+        const mn = Math.min(40, Math.floor(hrs / wk)), pc = Math.round(hrs / wk * 10) / 10;
+        if (!q("minHours").value && mn >= 1) q("minHours").value = mn;
+        if (!q("payCap").value) q("payCap").value = pc;
+        const diff = (mn >= 1 && num("minHours") !== mn) || num("payCap") !== pc;
+        if (hint) hint.innerHTML = diff ? 'ⓘ 지금 기간·한도로 자동 계산하면 <b>주 기준시간 ' + mn + ', 주 지급 상한 ' + pc + '</b>이에요. (입력한 값으로 저장돼요)' : "";
+      } else if (hint) hint.innerHTML = "";
     }
   }
   app.addEventListener("input", ev => { const el = ev.target; if (el.dataset && el.dataset.bz && ["rate", "capHours", "headcount", "weeks", "start", "end"].indexOf(el.dataset.f) >= 0) recalcBizRow(el.dataset.bz); });
