@@ -223,6 +223,10 @@
   $("dashBtn").addEventListener("click", () => { S.code = null; render(); });
   $("list").addEventListener("click", ev => { const it = ev.target.closest(".p-item"); if (it) { S.code = it.dataset.code; render(); $("main").scrollTop = 0; } });
 
+  // 2026-12-07: 사이드바에서 사업을 고르면 대시보드 모든 칸이 그 사업만, '전체 사업'이면 칸 안에서 사업별로 묶어 보여줘요.
+  const inBiz = b => !S.biz || (b || "미분류") === S.biz;
+  const byBiz = (x, y) => String(x.biz || "미분류").localeCompare(String(y.biz || "미분류"));
+  const bizHead = (b, extra) => '<tr><td colspan="99" style="padding:8px 6px 4px;font-weight:700;color:var(--accent);border-top:2px solid var(--line)">■ ' + e(b || "미분류") + (extra || "") + '</td></tr>';
   function rosterTable(rows) {
     if (!rows.length) return '<p class="empty">해당하는 참여자가 없어요. (사이드바 상태·사업 필터를 확인해 주세요)</p>';
     const coachOpts = '<option value="">코치 선택</option><option value="__none">(지정 해제)</option>' + ((S.data.coaches || []).map(c => '<option value="' + e(c.name) + '">' + e(c.name) + '</option>').join(""));
@@ -230,7 +234,7 @@
       '<div class="form-row"><span class="coach-meta">상태</span><select id="bulkPst" style="flex:none;min-width:150px">' + ["진행중", "중단", "완료"].map(x => '<option value="' + x + '">' + x + '</option>').join("") + '</select><button class="btn btn-primary btn-sm" data-bulkpst="1">일괄 변경</button></div>' +
       '<div class="form-row"><span class="coach-meta">단계</span><select id="bulkStage" style="flex:none;min-width:150px">' + STAGES.map(x => '<option value="' + x + '">' + x + '</option>').join("") + '</select><button class="btn btn-primary btn-sm" data-bulkstage="1">일괄 변경</button></div></div>' +
       '<div style="overflow:auto;max-height:480px"><table class="roster" style="border-collapse:collapse;width:100%;font-size:13px"><tr style="text-align:left;color:var(--muted)"><th><input type="checkbox" id="rosterAll" title="전체 선택"></th><th>참여번호</th><th>이름</th><th>사업</th><th>단계</th><th>코치</th><th>상태</th><th>이번 주</th><th>계획서</th><th>누적시간</th><th>계획초과</th><th>누적금액</th><th>누적지급</th><th>미지급</th><th>지급가능잔액</th><th></th></tr>' +
-      rows.map(p => '<tr style="border-top:1px solid var(--line)"><td><input type="checkbox" class="rosterChk" data-code="' + e(p.code) + '"></td><td>' + e(p.code) + '</td><td><a href="#" data-open="' + e(p.code) + '"><b>' + e(p.name) + '</b></a></td><td>' + e(p.biz || "미분류") + '</td><td><select class="stageSel" data-code="' + e(p.code) + '" data-name="' + e(p.name) + '" style="font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface)">' + STAGES.map(x => '<option value="' + x + '"' + (x === p.stage ? " selected" : "") + '>' + x + '</option>').join("") + '</select></td><td>' + e(p.coach || "—") + '</td>' +
+      rows.map((p, i) => (!S.biz && (i === 0 || (rows[i - 1].biz || "") !== (p.biz || "")) ? bizHead(p.biz, ' <span class="muted">' + rows.filter(x => (x.biz || "") === (p.biz || "")).length + '명</span>') : "") + '<tr style="border-top:1px solid var(--line)"><td><input type="checkbox" class="rosterChk" data-code="' + e(p.code) + '"></td><td>' + e(p.code) + '</td><td><a href="#" data-open="' + e(p.code) + '"><b>' + e(p.name) + '</b></a></td><td>' + e(p.biz || "미분류") + '</td><td><select class="stageSel" data-code="' + e(p.code) + '" data-name="' + e(p.name) + '" style="font:inherit;font-size:12.5px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface)">' + STAGES.map(x => '<option value="' + x + '"' + (x === p.stage ? " selected" : "") + '>' + x + '</option>').join("") + '</select></td><td>' + e(p.coach || "—") + '</td>' +
         '<td>' + e(p.status) + '</td><td>' + p.thisWeekHours + '/' + p.weeklyMinHours + 'h' + (p.met ? " ✓" : "") + (p.minOverride ? ' <small style="color:var(--accent)">개별</small>' : "") + '</td><td>' + e(p.planStatus || "미제출") + '</td><td>' + p.cumulativeHours + 'h</td><td' + (p.overHours ? ' style="color:#C0392B;font-weight:700"' : "") + '>' + (p.overHours ? p.overHours + 'h' : "—") + '</td><td>' + won(p.accruedAmount) + '</td><td>' + won(p.paidAmount) + '</td><td' + (p.unpaidAmount ? ' style="color:var(--dawn);font-weight:700"' : "") + '>' + won(p.unpaidAmount) + '</td><td' + (p.remainCap != null && p.remainCap < 0 ? ' style="color:#C0392B;font-weight:700"' : "") + '>' + (p.remainCap == null ? "—" : won(p.remainCap)) + '</td><td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-copy="' + e(p.link) + '">🔗 링크 복사</button> <button class="btn btn-ghost btn-sm" data-delpart="' + e(p.code) + '" data-name="' + e(p.name) + '">🗑 삭제</button></td></tr>').join("") +
       (function () { const t = k => rows.reduce((s, p) => s + (Number(p[k]) || 0), 0);
         return '<tr style="border-top:2px solid var(--line);font-weight:700"><td></td><td colspan="8">합계 (' + rows.length + '명)</td><td>' + Math.round(t("cumulativeHours") * 100) / 100 + 'h</td><td>' + (Math.round(t("overHours") * 100) / 100 || "—") + '</td><td>' + won(t("accruedAmount")) + '</td><td>' + won(t("paidAmount")) + '</td><td>' + won(t("unpaidAmount")) + '</td><td>' + won(rows.reduce((s, p) => s + (p.remainCap != null ? p.remainCap : 0), 0)) + '</td><td></td></tr>'; })() + '</table></div>';
@@ -281,7 +285,7 @@
   // 이번 달 보상금 계산 결과: 참여자별로 보여줘요.
   function payResult() {
     if (!S.payRows) return "";
-    const rows = S.payRows, sum = (rs, k) => rs.reduce((s, r) => s + (Number(r[k]) || 0), 0), hh = v => Math.round(v * 100) / 100 + "h";
+    const rows = S.payRows.filter(r => inBiz(r.biz)).sort(byBiz), sum = (rs, k) => rs.reduce((s, r) => s + (Number(r[k]) || 0), 0), hh = v => Math.round(v * 100) / 100 + "h";
     const groups = {}; rows.forEach(r => (groups[r.code] = groups[r.code] || []).push(r)); // 참여자별로 묶어 월별 줄 + 참여자 합계
     const td = '<td style="padding:3px 6px">';
     const isPaid = r => String(r.result).indexOf("지급완료") >= 0, split = rs => '<td colspan="5" style="padding:3px 6px">지급완료 ' + won(sum(rs.filter(isPaid), "amount")) + ' · 지급예정 ' + won(sum(rs.filter(r => !isPaid(r)), "amount")) + '</td>';
@@ -289,14 +293,15 @@
     const block = rs => '<tr style="border-top:2px solid var(--line);background:var(--accent-soft);font-weight:700">' + td + e(rs[0].name) + ' <span class="muted">' + e(rs[0].code) + ' · ' + e(rs[0].biz) + '</span></td>' + td + '총계 (' + rs.length + '개월)</td>' + td + hh(sum(rs, "hours")) + '</td>' + td + won(sum(rs, "amount")) + '</td>' + split(rs) + '</tr>' + rs.map(monthRow).join("");
     return '<div class="act-msg" style="color:var(--ink)">' + e(S.payMsg || "") + '</div>' +
       '<div style="overflow:auto;max-height:480px"><table class="roster" style="border-collapse:collapse;width:100%;font-size:13px"><tr style="text-align:left;color:var(--muted)"><th>참여자</th><th>지급월</th><th>대상시간</th><th>금액</th><th>계획초과</th><th>한도제외</th><th>주상한제외</th><th>기간밖제외</th><th>결과</th></tr>' +
-      Object.keys(groups).map(c => block(groups[c])).join("") +
+      Object.keys(groups).map((c, i, ks) => { const b = groups[c][0].biz, bRows = rows.filter(r => r.biz === b);
+        return (!S.biz && (i === 0 || groups[ks[i - 1]][0].biz !== b) ? bizHead(b, ' · ' + hh(sum(bRows, "hours")) + ' · ' + won(sum(bRows, "amount")) + ' (지급완료 ' + won(sum(bRows.filter(isPaid), "amount")) + ' · 지급예정 ' + won(sum(bRows.filter(r => !isPaid(r)), "amount")) + ')') : "") + block(groups[c]); }).join("") +
       '<tr style="border-top:3px double var(--line);font-weight:700">' + td + '전체 합계 (' + Object.keys(groups).length + '명)</td>' + td + rows.length + '건</td>' + td + hh(sum(rows, "hours")) + '</td>' + td + won(sum(rows, "amount")) + '</td>' + split(rows) + '</tr></table></div>';
   }
   // 사업별 보상 설정: 시급·1인당 한도 시간·참여자 수·기간을 넣으면 한도 금액·총예산·주 기준시간이 자동으로 채워져요(직접 고쳐도 돼요).
   // 비워 두면 기본값(시급 12,000원·주 6시간)이고 한도·예산은 제한 없음이에요.
   function bizSetCard() {
     const d = S.data, set = d.bizSettings || {}, df = d.defaults || { rate: 12000, minHours: 6 };
-    const bizs = Array.from(new Set((d.bizList || []).concat(Object.keys(set), d.participants.map(p => p.biz).filter(Boolean)))).filter(b => b !== "미분류");
+    const bizs = Array.from(new Set((d.bizList || []).concat(Object.keys(set), d.participants.map(p => p.biz).filter(Boolean)))).filter(b => b !== "미분류" && inBiz(b));
     const fld = (b, k, label, v, ph, auto) => '<label class="bz-f"><span>' + label + (auto ? ' <small style="color:var(--accent)">자동</small>' : "") + '</span><input data-bz="' + e(b) + '" data-f="' + k + '" type="' + (k === "start" || k === "end" ? "date" : "number") + '" min="0" step="any" value="' + (v || "") + '" placeholder="' + ph + '"' + (auto ? ' title="자동 계산(직접 고쳐도 돼요)" style="background:var(--accent-soft)"' : "") + '></label>';
     return '<div class="coach-card" id="sec-bizset" style="margin-top:10px"><b>사업별 보상 설정</b>' +
       '<div class="coach-meta">사업 이름을 눌러 펼친 뒤 값을 정해요. <b>시급 · 1인당 한도 시간 · 참여자 수 · 사업 기간(시작일~종료일)</b>을 넣으면 <span style="background:var(--accent-soft);padding:0 4px;border-radius:4px">초록 칸</span>이 자동으로 채워지고(직접 고쳐도 돼요) <b>시작일~종료일 밖의 활동은 보상금에서 제외</b>돼요. 비워 두면 기본값(시급 ' + won(df.rate) + ', 주 ' + df.minHours + '시간)이고 한도·예산은 제한이 없어요. 저장하면 이 사업 참여자들의 보상금이 새 설정으로 자동 계산돼요.</div>' +
@@ -340,10 +345,10 @@
     }
     const active = d.participants.filter(p => p.status === "진행중");
     const shown = d.participants.filter(matches);
-    const done = [].concat.apply([], d.participants.map(p => (p.history || []).filter(h => h.state !== "대기").map(h => ({ h: h, name: p.name })))).sort((a, b) => (b.h.at || b.h.date).localeCompare(a.h.at || a.h.date));
+    const done = [].concat.apply([], d.participants.filter(p => inBiz(p.biz)).map(p => (p.history || []).filter(h => h.state !== "대기").map(h => ({ h: h, name: p.name })))).sort((a, b) => (b.h.at || b.h.date).localeCompare(a.h.at || a.h.date));
     const okList = done.filter(x => x.h.state === "인증"), rejList = done.filter(x => x.h.state === "반려");
     S.doneLists = { ok: okList, rej: rejList };
-    const todo = active.filter(p => p.pendingCount || p.planStatus === "대기");
+    const todo = active.filter(p => inBiz(p.biz) && (p.pendingCount || p.planStatus === "대기"));
     const todoRows = todo.length ? todo.map(p => '<div class="coach-meta"><a href="#" data-open="' + e(p.code) + '"><b>' + e(p.code) + ' ' + e(p.name) + '</b></a> — ' +
       (p.planStatus === "대기" ? "계획서 승인 대기 " : "") + (p.pendingCount ? "출퇴근 인증 대기 " + p.pendingCount + "건" : "") + '</div>').join("") : '<p class="empty">지금 처리할 일이 없어요.</p>';
     const coaches = d.coaches || [];
@@ -354,7 +359,7 @@
       '<h2 class="sec-h" id="sec-todo">지금 처리할 일 (' + todo.length + '명)</h2><div class="coach-card">' + todoRows + '</div>' +
       '<details class="plan-block" style="margin-top:8px"><summary>처리된 인증·반려 내역 보기 (인증 ' + okList.length + ' · 반려 ' + rejList.length + ')</summary>' +
         '<div class="split2"><div>' + doneColumn("ok", "✓ 인증 완료", okList) + '</div><div>' + doneColumn("rej", "↩ 반려", rejList) + '</div></div></details>' +
-      '<details class="sec-d" id="sec-roster" data-k="roster"' + (S.open.roster ? " open" : "") + '><summary class="sec-h">참여자 현황 (' + shown.length + '명 · 사이드바 필터 기준) — 눌러서 펼치기</summary>' + rosterTable(shown) + '</details>' +
+      '<details class="sec-d" id="sec-roster" data-k="roster"' + (S.open.roster ? " open" : "") + '><summary class="sec-h">참여자 현황 (' + shown.length + '명 · 사이드바 필터 기준) — 눌러서 펼치기</summary>' + rosterTable(S.biz ? shown : shown.slice().sort(byBiz)) + '</details>' +
       '<h2 class="sec-h" id="sec-attend">집체코칭 출석</h2>' + attendSection() +
       '<h2 class="sec-h" id="sec-admin">관리 작업 (시트 [일경험 관리] 메뉴와 같아요)</h2>' +
       '<div class="coach-card"><b>참여자 추가</b><div class="coach-meta">마음살피기 참여번호를 그대로 넣어 주세요. 마음살피기 승인으로 이미 올라온 분은 목록에서 [링크 문자 보내기]를 쓰면 돼요.</div>' +
@@ -558,7 +563,7 @@
   function attendGroups() {
     const rows = ((S.att && S.att.rows) || []).filter(r => r.code && r.name), map = {};
     rows.forEach(r => { const k = r.biz + "|" + r.date + "|" + r.round; (map[k] = map[k] || { biz: r.biz, date: r.date, round: r.round, rows: [] }).rows.push(r); });
-    return Object.keys(map).map(k => map[k]).sort((x, y) => (y.date + y.round).localeCompare(x.date + x.round));
+    return Object.keys(map).map(k => map[k]).filter(g => inBiz(g.biz)).sort((x, y) => byBiz(x, y) || (y.date + y.round).localeCompare(x.date + x.round));
   }
   function attendSection() {
     if (!S.att) return '<div class="coach-card"><b>집체코칭 출석 확인</b><div class="coach-meta">불러오는 중…</div></div>';
@@ -569,6 +574,7 @@
     if (!gs.length) h += '<p class="empty">아직 서명한 사람이 없어요.</p>';
     gs.forEach((g, gi) => {
       const conf = g.rows.filter(r => r.confirmed).length;
+      if (!S.biz && (gi === 0 || gs[gi - 1].biz !== g.biz)) h += '<div style="margin:10px 0 4px;font-weight:700;color:var(--accent)">■ ' + e(g.biz) + '</div>';
       h += '<details class="plan-block"' + (gi === 0 ? " open" : "") + '><summary>' + e(g.date) + ' · ' + e(g.biz) + ' · ' + g.round + '회차' + (g.round === 1 ? " (오리엔테이션)" : "") +
         ' — 서명 ' + g.rows.length + '명 / 확인 ' + conf + '명</summary>' +
         '<div class="coach-meta"><button class="btn btn-ghost btn-sm" data-allchk="' + gi + '">전체 선택</button></div>' +
