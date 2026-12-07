@@ -141,7 +141,7 @@
     const gs = attGroups().filter(g => g.rows.some(r => r.confirmed));
     if (!gs.length) return "";
     return '<details class="plan-block" style="margin-bottom:12px"><summary>참석명부 PDF 받기 (' + gs.length + '건)</summary>' +
-      '<div class="coach-meta">출석 확인을 누르면 명부 PDF가 드라이브 사업 폴더에 자동으로 저장돼요. 아래 버튼은 내 컴퓨터로 내려받을 때만 써요.</div>' +
+      '<div class="coach-meta">출석 확인을 누르면 명부 PDF가 드라이브 4. 연도별 사업/참석명부 폴더에 자동으로 저장돼요. 아래 버튼은 내 컴퓨터로 내려받을 때만 써요.</div>' +
       gs.map((g, gi) => '<div class="coach-meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + e(g.date) + ' · ' + e(g.biz) + ' · ' + g.round + '회차 — 확인 ' + g.rows.filter(r => r.confirmed).length + '명 ' +
         '<button class="btn btn-primary btn-sm" data-pdf="' + e(g.biz) + '|' + e(g.date) + '|' + g.round + '">명부 PDF 다운로드</button></div>').join("") + '</details>';
   }

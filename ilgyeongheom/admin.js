@@ -570,7 +570,7 @@
     if (S.att.failed) return '<div class="coach-card"><b>집체코칭 출석 확인</b><div class="coach-meta">불러오지 못했어요. (Apps Script가 최신 버전으로 배포됐는지 확인해 주세요.) <button class="btn btn-ghost btn-sm" data-attretry="1">다시 불러오기</button></div></div>';
     const gs = attendGroups();
     let h = '<div class="coach-card" style="border:2px solid var(--accent,#5b7)"><div class="coach-top"><b>집체코칭 출석 확인</b></div>' +
-      '<div class="coach-meta">참여자가 일경험 앱에서 날짜·회차를 고르고 서명하면 아래에 나타나요. 참석한 분을 체크하고 저장하면 명부 PDF가 사업 폴더에 저장돼요.</div>';
+      '<div class="coach-meta">참여자가 일경험 앱에서 날짜·회차를 고르고 서명하면 아래에 나타나요. 참석한 분을 체크하고 저장하면 명부 PDF가 드라이브 4. 연도별 사업/참석명부/연도/사업 폴더에 저장돼요.</div>';
     if (!gs.length) h += '<p class="empty">아직 서명한 사람이 없어요.</p>';
     gs.forEach((g, gi) => {
       const conf = g.rows.filter(r => r.confirmed).length;
@@ -631,7 +631,7 @@
         if (!r1.ok) { alert(ATT_ERR[r1.error] || ("저장하지 못했어요: " + r1.error)); await loadAtt(); render(); return; }
         const r2 = await api({ action: "adminAttendPdf", token, biz: g.biz, date: g.date, round: g.round });
         if (!r2.ok) alert("참석 확인은 저장했지만 PDF는 만들지 못했어요: " + (ATT_ERR[r2.error] || r2.error));
-        else { if (r2.data) downloadPdf(r2.name, r2.data); alert("저장했어요. 명부 PDF를 내려받았고, 드라이브 일경험/연도/" + r2.folder + " 폴더에도 저장됐어요. (" + r2.count + "명)"); }
+        else { if (r2.data) downloadPdf(r2.name, r2.data); alert("저장했어요. 명부 PDF를 내려받았고, 드라이브 참석명부/연도/" + r2.folder + " 폴더에도 저장됐어요. (" + r2.count + "명)"); }
       } catch (err) { alert("처리하지 못했어요. 잠시 뒤 다시 시도해 주세요."); }
       await loadAtt(); render(); return;
     }
