@@ -284,12 +284,13 @@
     const rows = S.payRows, sum = (rs, k) => rs.reduce((s, r) => s + (Number(r[k]) || 0), 0), hh = v => Math.round(v * 100) / 100 + "h";
     const groups = {}; rows.forEach(r => (groups[r.code] = groups[r.code] || []).push(r)); // 참여자별로 묶어 월별 줄 + 참여자 합계
     const td = '<td style="padding:3px 6px">';
+    const isPaid = r => String(r.result).indexOf("지급완료") >= 0, split = rs => '<td colspan="5" style="padding:3px 6px">지급완료 ' + won(sum(rs.filter(isPaid), "amount")) + ' · 지급예정 ' + won(sum(rs.filter(r => !isPaid(r)), "amount")) + '</td>';
     const monthRow = r => '<tr style="border-top:1px solid var(--line)">' + td + '</td>' + td + e(r.month) + '</td>' + td + r.hours + 'h</td>' + td + won(r.amount) + '</td>' + td + (r.over ? r.over + "h" : "—") + '</td>' + td + (r.capped ? r.capped + "h" : "—") + '</td>' + td + (r.limited ? r.limited + "h" : "—") + '</td>' + td + (r.outside ? r.outside + "h" : "—") + '</td>' + td + e(r.result) + (r.minOverride ? ' <small>(개별 기준 ' + r.minOverride + 'h)</small>' : "") + '</td></tr>';
-    const block = rs => '<tr style="border-top:2px solid var(--line);background:var(--accent-soft);font-weight:700">' + td + e(rs[0].name) + ' <span class="muted">' + e(rs[0].code) + ' · ' + e(rs[0].biz) + '</span></td>' + td + '총계 (' + rs.length + '개월)</td>' + td + hh(sum(rs, "hours")) + '</td>' + td + won(sum(rs, "amount")) + '</td><td colspan="5"></td></tr>' + rs.map(monthRow).join("");
+    const block = rs => '<tr style="border-top:2px solid var(--line);background:var(--accent-soft);font-weight:700">' + td + e(rs[0].name) + ' <span class="muted">' + e(rs[0].code) + ' · ' + e(rs[0].biz) + '</span></td>' + td + '총계 (' + rs.length + '개월)</td>' + td + hh(sum(rs, "hours")) + '</td>' + td + won(sum(rs, "amount")) + '</td>' + split(rs) + '</tr>' + rs.map(monthRow).join("");
     return '<div class="act-msg" style="color:var(--ink)">' + e(S.payMsg || "") + '</div>' +
       '<div style="overflow:auto;max-height:480px"><table class="roster" style="border-collapse:collapse;width:100%;font-size:13px"><tr style="text-align:left;color:var(--muted)"><th>참여자</th><th>지급월</th><th>대상시간</th><th>금액</th><th>계획초과</th><th>한도제외</th><th>주상한제외</th><th>기간밖제외</th><th>결과</th></tr>' +
       Object.keys(groups).map(c => block(groups[c])).join("") +
-      '<tr style="border-top:3px double var(--line);font-weight:700">' + td + '전체 합계 (' + Object.keys(groups).length + '명)</td>' + td + rows.length + '건</td>' + td + hh(sum(rows, "hours")) + '</td>' + td + won(sum(rows, "amount")) + '</td><td colspan="5"></td></tr></table></div>';
+      '<tr style="border-top:3px double var(--line);font-weight:700">' + td + '전체 합계 (' + Object.keys(groups).length + '명)</td>' + td + rows.length + '건</td>' + td + hh(sum(rows, "hours")) + '</td>' + td + won(sum(rows, "amount")) + '</td>' + split(rows) + '</tr></table></div>';
   }
   // 사업별 보상 설정: 시급·1인당 한도 시간·참여자 수·기간을 넣으면 한도 금액·총예산·주 기준시간이 자동으로 채워져요(직접 고쳐도 돼요).
   // 비워 두면 기본값(시급 12,000원·주 6시간)이고 한도·예산은 제한 없음이에요.
