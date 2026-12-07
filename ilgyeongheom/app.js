@@ -236,8 +236,9 @@
       (S.gerr ? '<p class="err">' + e(S.gerr) + '</p>' : "") +
       '<button class="btn btn-primary btn-block" id="g-go" style="margin-top:10px"' + (S.gsending ? " disabled" : "") + '>' + (S.gsending ? "제출 중…" : "서명 제출") + '</button></div>';
   }
-  function setupGroupPad() {
-    const cv = document.getElementById("g-pad"); if (!cv) return;
+  // 손가락 서명 칸(집단코칭·동의서 같이 써요). png()는 서명 부분만 잘라 최대 400px 너비로 줄여요.
+  function makePad(cvId, clrId) {
+    const cv = document.getElementById(cvId); if (!cv) return null;
     const r = window.devicePixelRatio || 1;
     cv.width = Math.round(cv.clientWidth * r); cv.height = Math.round(cv.clientHeight * r);
     const c = cv.getContext("2d"); c.lineWidth = 3 * r; c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#111";
@@ -246,25 +247,72 @@
     cv.addEventListener("pointerdown", ev => { drawing = true; cv.setPointerCapture(ev.pointerId); c.beginPath(); c.moveTo.apply(c, pos(ev)); });
     cv.addEventListener("pointermove", ev => { if (!drawing) return; c.lineTo.apply(c, pos(ev)); c.stroke(); signed = true; });
     ["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, () => { drawing = false; }));
-    document.getElementById("g-clr").onclick = () => { c.clearRect(0, 0, cv.width, cv.height); signed = false; };
-    document.getElementById("g-go").onclick = async () => {
-      const gdate = document.getElementById("g-date").value, round = Number(document.getElementById("g-round").value);
-      S.gDate = gdate; S.gRound = round;
-      if (!gdate) { S.gerr = "날짜를 입력해 주세요."; render(); return; }
-      if (!signed) { S.gerr = "서명을 해 주세요."; render(); return; }
+    document.getElementById(clrId).onclick = () => { c.clearRect(0, 0, cv.width, cv.height); signed = false; };
+    return { signed: () => signed, png: () => {
       const d = c.getImageData(0, 0, cv.width, cv.height).data; let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
       for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(1, 400 / w);
       const out = document.createElement("canvas"); out.width = Math.max(1, Math.round(w * k)); out.height = Math.max(1, Math.round(h * k));
       out.getContext("2d").drawImage(cv, x0, y0, w, h, 0, 0, out.width, out.height);
+      return out.toDataURL("image/png"); } };
+  }
+  function setupGroupPad() {
+    const pad = makePad("g-pad", "g-clr"); if (!pad) return;
+    document.getElementById("g-go").onclick = async () => {
+      const gdate = document.getElementById("g-date").value, round = Number(document.getElementById("g-round").value);
+      S.gDate = gdate; S.gRound = round;
+      if (!gdate) { S.gerr = "날짜를 입력해 주세요."; render(); return; }
+      if (!pad.signed()) { S.gerr = "서명을 해 주세요."; render(); return; }
+      const signData = pad.png();
       S.gerr = ""; S.gsending = true; render();
       try {
-        const res = await api({ action: "attendSignToken", token, date: gdate, round: round, signData: out.toDataURL("image/png") });
+        const res = await api({ action: "attendSignToken", token, date: gdate, round: round, signData: signData });
         if (!res.ok) throw new Error(res.error || "fail");
         S.gsending = false; S.gDate = ""; S.gRound = 0; S.view = ""; await load();
       } catch (err) {
         const M = { already: "이미 그 회차에 서명하셨어요. 고쳐야 하면 담당자에게 말씀해 주세요.", bad_date: "날짜를 확인해 주세요.", bad_round: "회차를 확인해 주세요." };
         S.gerr = M[err.message] || "제출하지 못했어요. 다시 시도해 주세요."; S.gsending = false; render();
+      }
+    };
+  }
+
+  // 2026-12-07: 참여 서약서 및 보상금 지급 확인서. 동의서를 내야 출퇴근 기록을 시작할 수 있어요(문구는 서버가 사업별로 채워 보내요).
+  function consentScreen() {
+    const st = S.status, f = S.cf || (S.cf = { birth: "", phone: st.phone || "", bank: "", account: "" });
+    return '<div class="brand"><b>참여 서약서 및 보상금 지급 확인서</b><span>안전한더유스 · 자기주도형 일경험</span></div>' +
+      '<div class="banner"><b>' + e(st.name) + '님, 출퇴근 기록을 시작하기 전에 아래 내용을 읽고 서명해 주세요.</b></div>' +
+      '<div class="panel consent-doc" style="max-height:380px;overflow:auto;font-size:14px;line-height:1.6">' + (st.consentHtml || "") + '</div>' +
+      '<div class="panel"><h3>서약자 및 수령 계좌 정보</h3>' +
+      '<div class="field"><label>생년월일</label><input type="date" id="c-birth" value="' + e(f.birth) + '"></div>' +
+      '<div class="field"><label>연락처</label><input id="c-phone" inputmode="tel" value="' + e(f.phone) + '"></div>' +
+      '<div class="field"><label>은행</label><input id="c-bank" placeholder="예: 국민은행" value="' + e(f.bank) + '"></div>' +
+      '<div class="field"><label>계좌번호 (본인 명의)</label><input id="c-acct" inputmode="numeric" placeholder="숫자만" value="' + e(f.account) + '"></div>' +
+      ['서약 및 확인 사항(1~2)을 읽고 성실히 참여할 것을 서약합니다. (필수)', '개인정보 수집·이용(3)에 동의합니다. (필수)', '개인정보 제3자 제공(4)에 동의합니다. (필수)'].map((t, i) =>
+        '<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="c-ag' + i + '" style="width:auto;margin-top:4px"' + (f["ag" + i] ? " checked" : "") + '> <span>' + t + '</span></label>').join("") +
+      '<p class="list-note">손가락으로 아래 칸에 서명해 주세요 <button type="button" id="c-clr" style="width:auto;padding:2px 10px;margin-left:6px">지우기</button></p>' +
+      '<canvas id="c-pad" style="width:100%;height:170px;border:2px dashed #888;border-radius:10px;background:#fff;touch-action:none"></canvas>' +
+      (S.cerr ? '<p class="err">' + e(S.cerr) + '</p>' : "") +
+      '<button class="btn btn-primary btn-block" id="c-go" style="margin-top:10px"' + (S.csending ? " disabled" : "") + '>' + (S.csending ? "제출 중…" : "동의하고 서명 제출") + '</button></div>' + contacts();
+  }
+  function setupConsent() {
+    const pad = makePad("c-pad", "c-clr"); if (!pad) return;
+    document.getElementById("c-go").onclick = async () => {
+      const v = id => document.getElementById(id).value.trim(), f = S.cf;
+      Object.assign(f, { birth: v("c-birth"), phone: v("c-phone"), bank: v("c-bank"), account: v("c-acct") });
+      [0, 1, 2].forEach(i => { f["ag" + i] = document.getElementById("c-ag" + i).checked; });
+      const miss = !f.birth ? "생년월일" : f.phone.replace(/\D/g, "").length < 9 ? "연락처" : !f.bank ? "은행" : f.account.replace(/\D/g, "").length < 6 ? "계좌번호" : "";
+      if (miss) { S.cerr = miss + "을(를) 확인해 주세요."; render(); return; }
+      if (!(f.ag0 && f.ag1 && f.ag2)) { S.cerr = "필수 동의 3개에 모두 체크해 주세요."; render(); return; }
+      if (!pad.signed()) { S.cerr = "서명을 해 주세요."; render(); return; }
+      const signData = pad.png();
+      S.cerr = ""; S.csending = true; render();
+      try {
+        const res = await api({ action: "consentSign", token, birth: f.birth, phone: f.phone, bank: f.bank, account: f.account, agreePledge: true, agreePrivacy: true, agreeThird: true, signData: signData });
+        if (!res.ok && res.error !== "already") throw new Error(res.error || "fail");
+        S.csending = false; S.cf = null; await load();
+      } catch (err) {
+        const M = { bad_birth: "생년월일을 확인해 주세요.", missing_field: "연락처·은행·계좌번호를 확인해 주세요.", not_agreed: "필수 동의 3개에 모두 체크해 주세요.", bad_sign: "서명을 다시 해 주세요." };
+        S.cerr = M[err.message] || "제출하지 못했어요. 잠시 뒤 다시 시도해 주세요."; S.csending = false; render();
       }
     };
   }
@@ -309,11 +357,13 @@
     else if (S.view === "group") body = groupScreen();
     else if (S.view === "plan" && S.status.planUnlocked !== false) body = planScreen(true);
     else if (!S.status.checkinAllowed) body = homeScreen();
+    else if (S.status.consentDone === false) body = consentScreen(); // 동의서를 낸 뒤에 출퇴근 화면으로
     else body = dashboard();
     app.innerHTML = body;
     bind();
     updatePlanTotal();
     if (S.view === "group") setupGroupPad();
+    else if (S.screen === "ready" && S.status.checkinAllowed && S.status.consentDone === false && !S.view) setupConsent();
   }
 
   function bind() {
