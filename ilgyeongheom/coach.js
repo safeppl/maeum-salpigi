@@ -141,6 +141,7 @@
     const gs = attGroups().filter(g => g.rows.some(r => r.confirmed));
     if (!gs.length) return "";
     return '<details class="plan-block" style="margin-bottom:12px"><summary>참석명부 PDF 받기 (' + gs.length + '건)</summary>' +
+      '<div class="coach-meta">출석 확인을 누르면 명부 PDF가 드라이브 사업 폴더에 자동으로 저장돼요. 아래 버튼은 내 컴퓨터로 내려받을 때만 써요.</div>' +
       gs.map((g, gi) => '<div class="coach-meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + e(g.date) + ' · ' + e(g.biz) + ' · ' + g.round + '회차 — 확인 ' + g.rows.filter(r => r.confirmed).length + '명 ' +
         '<button class="btn btn-primary btn-sm" data-pdf="' + e(g.biz) + '|' + e(g.date) + '|' + g.round + '">명부 PDF 다운로드</button></div>').join("") + '</details>';
   }
@@ -159,6 +160,8 @@
         const r = attRows().find(x => x.rowIndex === Number(ok.dataset.attok));
         const res = await api({ action: "coachAttendConfirm", token, items: [{ rowIndex: r.rowIndex, name: r.name, date: r.date, round: r.round, confirmed: !r.confirmed }] });
         if (!res.ok) alert(res.error === "changed" ? "그 사이 기록이 바뀌었어요. 새로고침해 주세요." : "저장하지 못했어요: " + res.error);
+        // 확인이 바뀌면 그 회차 명부 PDF를 드라이브 사업 폴더에 자동으로 다시 저장해요(기다리지 않음, 확인된 사람이 없으면 서버가 건너뜀).
+        else api({ action: "coachAttendPdf", token, biz: r.biz, date: r.date, round: Number(r.round) }).catch(() => {});
       } else {
         const [biz, date, round] = pd.dataset.pdf.split("|");
         const res = await api({ action: "coachAttendPdf", token, biz, date, round: Number(round) });
