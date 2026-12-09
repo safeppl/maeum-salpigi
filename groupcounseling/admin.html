@@ -8,23 +8,49 @@
 <style>
   :root { --teal:#2C6765; --orange:#D68B47; --bg:#EDF1EC; --surface:#fff; --text:#1E2A2B; --muted:#5A6968; --border:#D2DAD3; }
   * { box-sizing: border-box; }
-  body { margin:0; padding:20px 26px; font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:var(--text); }
+  body { margin:0; font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:var(--text); }
+  #app { display:flex; min-height:100vh; }
+  #side { width:280px; flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+  #side header { padding:14px; border-bottom:1px solid var(--border); }
+  #side header b { font-size:15px; } #side header span { display:block; font-size:11.5px; color:var(--muted); margin-top:2px; }
+  #search { margin:10px 12px 6px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:12.5px; }
+  .sideSel { margin:0 12px 6px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:12.5px; background:var(--bg); color:var(--text); width:calc(100% - 24px); }
+  .sideBtns { display:flex; gap:6px; margin:0 12px 10px; }
+  .sideBtns button { flex:1; padding:9px 4px; border:0; border-radius:8px; background:var(--teal); color:#fff; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+  .sideBtns button.alt { background:var(--bg); color:var(--teal); border:1px solid var(--teal); }
+  #list { flex:1; overflow-y:auto; padding:4px 8px; }
+  .p-item { padding:8px 9px; border-radius:8px; cursor:pointer; margin-bottom:2px; font-size:12.5px; }
+  .p-item:hover { background:var(--bg); } .p-item.on { background:var(--teal); color:#fff; }
+  .p-meta { display:block; color:var(--muted); font-size:11px; margin-top:1px; } .p-item.on .p-meta { color:#D2E4E3; }
+  #main { flex:1; overflow-y:auto; padding:26px 32px; min-width:0; }
   h2 { font-size:16px; margin:22px 0 10px; } h2:first-child { margin-top:0; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
-  select, input { font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:#fff; }
-  button { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:0; border-radius:8px; background:var(--teal); color:#fff; cursor:pointer; }
+  input, select { font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:#fff; }
+  button.b { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:0; border-radius:8px; background:var(--teal); color:#fff; cursor:pointer; }
   button.ghost { background:#fff; color:var(--teal); border:1px solid var(--teal); } button.warn { background:#fff; color:#C0392B; border:1px solid #C0392B; }
   .cards { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
   .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; min-width:110px; } .card b { display:block; font-size:21px; } .card span { font-size:12px; color:var(--muted); }
   table { border-collapse:collapse; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
   td, th { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:13px; } th { background:var(--bg); color:var(--teal); font-size:11.5px; }
-  .grp { background:#F6F8F5; font-weight:700; color:var(--teal); }
   a { color:var(--teal); } .m { font-size:12px; color:var(--muted); } .msg { padding:40px; text-align:center; color:var(--muted); }
+  .report { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; max-width:640px; }
+  .report h3 { margin:0 0 10px; font-size:15px; } .report p { margin:4px 0; font-size:13px; }
   #addBox { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  @media (max-width:760px) { #app { flex-direction:column; } #side { width:auto; border-right:0; border-bottom:1px solid var(--border); } #list { flex:none; max-height:240px; } #main { padding:18px 14px; } }
 </style>
 </head>
 <body>
-<div id="root"><div class="msg">불러오는 중…</div></div>
+<div id="app">
+  <div id="side">
+    <header><b>안전한더유스</b><span>집단상담 보고서 관리</span></header>
+    <input id="search" placeholder="상담사·사업 검색">
+    <select id="fBiz" class="sideSel"></select>
+    <select id="fCo" class="sideSel"></select>
+    <div class="sideBtns"><button id="dashBtn">대시보드</button><button id="coBtn" class="alt">상담사 관리</button></div>
+    <div id="list"></div>
+  </div>
+  <div id="main"><div class="msg">불러오는 중…</div></div>
+</div>
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbzarAC04HCv7-ZzVOU5v-PE-Vq00LIFx1L_6O-gqdtJL2q4NQ-SLi_fgGWxVOQEENo8mg/exec';
 const BASE = location.href.replace(/admin\.html.*$/, '');
@@ -34,59 +60,81 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const post = body => fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ adminToken: TOKEN }, body)) }).then(r => r.json());
 
+let VIEW = 'dash'; // dash | co | 보고서 id
+
 async function load() {
   let j;
   for (let i = 0; i < 3; i++) { try { j = await (await fetch(API_URL + '?action=adminOverview&token=' + encodeURIComponent(TOKEN))).json(); break; } catch (e) { await new Promise(r => setTimeout(r, 800)); } }
-  if (!j) { $('root').innerHTML = '<div class="msg">서버에 연결하지 못했어요. 새로고침해 주세요.</div>'; return; }
-  if (!j.ok) { $('root').innerHTML = '<div class="msg">토큰이 맞지 않아요(' + esc(j.error) + ').</div>'; return; }
-  D = j; render();
+  if (!j) { $('main').innerHTML = '<div class="msg">서버에 연결하지 못했어요. 새로고침해 주세요.</div>'; return; }
+  if (!j.ok) { $('main').innerHTML = '<div class="msg">토큰이 맞지 않아요(' + esc(j.error) + ').</div>'; return; }
+  D = j; fillFilters(); renderList(); show();
 }
-function render() {
-  const fb = $('fBiz') ? $('fBiz').value : '', fc = $('fCo') ? $('fCo').value : '';
-  const reps = D.reports.filter(r => (!fb || r.biz === fb) && (!fc || r.counselor === fc));
-  const bizs = Array.from(new Set(D.reports.map(r => r.biz))), cos = Array.from(new Set(D.reports.map(r => r.counselor)));
+function fillFilters() {
+  const keep = (id, label, vals) => { const cur = $(id).value; $(id).innerHTML = '<option value="">' + label + '</option>' + vals.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join(''); };
+  keep('fBiz', '전체 사업', Array.from(new Set(D.reports.map(r => r.biz))));
+  keep('fCo', '전체 상담사', Array.from(new Set(D.reports.map(r => r.counselor))));
+}
+function filtered() {
+  const q = $('search').value.trim(), fb = $('fBiz').value, fc = $('fCo').value;
+  return D.reports.filter(r => (!fb || r.biz === fb) && (!fc || r.counselor === fc) && (!q || (r.biz + r.counselor + (r.group || '') + '조').indexOf(q) >= 0))
+    .sort((a, b) => (a.biz + a.counselor).localeCompare(b.biz + b.counselor, 'ko') || (+a.group || 0) - (+b.group || 0) || (+a.round) - (+b.round));
+}
+function renderList() {
+  $('list').innerHTML = filtered().map(r => '<div class="p-item' + (VIEW === r.id ? ' on' : '') + '" data-id="' + esc(r.id) + '">' + esc(r.biz) + ' · ' + esc(r.counselor) +
+    '<span class="p-meta">' + (r.group ? esc(r.group) + '조 ' : '') + esc(r.round) + '회차 · ' + esc(r.date) + '</span></div>').join('') || '<div class="m" style="padding:10px">보고서가 없어요.</div>';
+}
+function show() { if (VIEW === 'dash') dash(); else if (VIEW === 'co') counselors(); else detail(D.reports.find(r => r.id === VIEW)); }
+function go(v) { VIEW = v; renderList(); show(); }
+
+function dash() {
   const byBiz = {}; D.reports.forEach(r => { byBiz[r.biz] = (byBiz[r.biz] || 0) + 1; });
+  const sorted = filtered();
   let h = '<h2>집단상담 보고서</h2><div class="cards"><div class="card"><b>' + D.reports.length + '</b><span>전체 보고서</span></div>' +
-    Object.keys(byBiz).map(k => '<div class="card"><b>' + byBiz[k] + '</b><span>' + esc(k) + '</span></div>').join('') + '</div>' +
-    '<div class="bar"><select id="fBiz"><option value="">전체 사업</option>' + bizs.map(b => '<option' + (b === fb ? ' selected' : '') + '>' + esc(b) + '</option>').join('') + '</select>' +
-    '<select id="fCo"><option value="">전체 상담사</option>' + cos.map(c => '<option' + (c === fc ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
-    '<button id="newBtn">+ 보고서 직접(수기) 작성</button><button class="ghost" id="refresh">새로고침</button></div>';
-  // 사업 > 상담사 > 조 > 회차 순으로 쌓아서 보여줘요
-  const sorted = reps.slice().sort((a, b) => (a.biz + a.counselor).localeCompare(b.biz + b.counselor, 'ko') || (+a.group || 0) - (+b.group || 0) || (+a.round) - (+b.round));
-  h += '<table><tr><th>상담일</th><th>회차</th><th>인원</th><th>척도 평균</th><th>작성</th><th>PDF</th><th></th></tr>';
-  let last = '';
-  sorted.forEach(r => {
-    const key = r.biz + '|' + r.counselor + '|' + r.group;
-    if (key !== last) { h += '<tr><td colspan="7" class="grp">' + esc(r.biz) + ' · ' + esc(r.counselor) + (r.group ? ' · ' + esc(r.group) + '조' : '') + '</td></tr>'; last = key; }
-    h += '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.count) + '명</td><td>' + (r.scale == null ? '-' : r.scale) + '</td>' +
-      '<td class="m">' + esc(r.mode) + ' ' + esc(r.saved) + (r.edited ? '<br>수정 ' + esc(r.edited) : '') + '</td>' +
-      '<td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">PDF 열기</a>' : '<span class="m">없음</span>') + '</td>' +
-      '<td><button class="ghost" data-act="edit" data-id="' + esc(r.id) + '">수정</button> <button class="ghost" data-act="regen" data-id="' + esc(r.id) + '">PDF 다시</button> <button class="warn" data-act="del" data-id="' + esc(r.id) + '">삭제</button></td></tr>';
-  });
-  if (!sorted.length) h += '<tr><td colspan="7" class="m">아직 보고서가 없어요.</td></tr>';
-  h += '</table>';
-  h += '<h2>상담사 관리</h2><p class="m" style="margin:0 0 8px">상담사에게는 아래 링크를 보내 주세요(본인 전용 링크). 활동가 신청서에서 "집단상담 상담사" 역할로 등록하면 여기에도 자동으로 나타나요.</p>' +
+    Object.keys(byBiz).map(k => '<div class="card"><b>' + byBiz[k] + '</b><span>' + esc(k) + '</span></div>').join('') + '<div class="card"><b>' + D.counselors.length + '</b><span>상담사</span></div></div>' +
+    '<div class="bar"><button class="b" id="newBtn">+ 보고서 직접(수기) 작성</button><button class="b ghost" id="refresh">새로고침</button></div>' +
+    '<table><tr><th>사업·상담사·조</th><th>회차</th><th>상담일</th><th>인원</th><th>척도 평균</th><th>PDF</th></tr>';
+  sorted.forEach(r => { h += '<tr style="cursor:pointer" data-id="' + esc(r.id) + '"><td>' + esc(r.biz) + ' · ' + esc(r.counselor) + (r.group ? ' · ' + esc(r.group) + '조' : '') + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.date) + '</td><td>' + esc(r.count) + '명</td><td>' + (r.scale == null ? '-' : r.scale) + '</td><td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">열기</a>' : '<span class="m">없음</span>') + '</td></tr>'; });
+  if (!sorted.length) h += '<tr><td colspan="6" class="m">아직 보고서가 없어요.</td></tr>';
+  $('main').innerHTML = h + '</table>';
+}
+function detail(r) {
+  if (!r) { VIEW = 'dash'; return dash(); }
+  const id = esc(r.id);
+  $('main').innerHTML = '<div class="report"><h3>' + esc(r.biz) + ' · ' + esc(r.counselor) + (r.group ? ' · ' + esc(r.group) + '조' : '') + ' · ' + esc(r.round) + '회차</h3>' +
+    '<p>상담일 ' + esc(r.date) + ' · 참여 ' + esc(r.count) + '명 · 척도 평균 ' + (r.scale == null ? '-' : r.scale) + '</p>' +
+    '<p class="m">' + esc(r.mode) + ' 작성 ' + esc(r.saved) + (r.edited ? ' · 수정 ' + esc(r.edited) : '') + '</p>' +
+    '<p>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">PDF 열기</a>' : '<span class="m">PDF 없음</span>') + '</p>' +
+    '<div class="bar" style="margin-top:14px"><button class="b ghost" data-act="edit" data-id="' + id + '">수정</button><button class="b ghost" data-act="regen" data-id="' + id + '">PDF 다시</button><button class="b warn" data-act="del" data-id="' + id + '">삭제</button></div></div>';
+}
+function counselors() {
+  $('main').innerHTML = '<h2>상담사 관리</h2><p class="m" style="margin:0 0 8px">상담사에게는 아래 링크를 보내 주세요(본인 전용 링크). 활동가 신청서에서 "집단상담 상담사" 역할로 등록하면 여기에도 자동으로 나타나요. 등록 없이 쓰려면 대시보드의 "직접(수기) 작성"을 쓰세요(링크는 만들어지지 않아요).</p>' +
     '<table><tr><th>이름</th><th>사업</th><th>조</th><th>연락처</th><th>작성 링크</th><th></th></tr>' +
-    D.counselors.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.biz) + '</td><td>' + esc(c.group) + '</td><td>' + esc(c.phone) + '</td><td><button class="ghost" data-act="copy" data-t="' + esc(c.token) + '">링크 복사</button></td><td><button class="warn" data-act="rm" data-t="' + esc(c.token) + '">삭제</button></td></tr>').join('') +
+    D.counselors.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.biz) + '</td><td>' + esc(c.group) + '</td><td>' + esc(c.phone) + '</td><td><button class="b ghost" data-act="copy" data-t="' + esc(c.token) + '">링크 복사</button></td><td><button class="b warn" data-act="rm" data-t="' + esc(c.token) + '">삭제</button></td></tr>').join('') +
     (D.counselors.length ? '' : '<tr><td colspan="6" class="m">등록된 상담사가 없어요.</td></tr>') + '</table>' +
-    '<div id="addBox"><input id="cName" placeholder="이름" size="8"><input id="cPhone" placeholder="연락처" size="12"><input id="cBiz" placeholder="사업 (예: ESG, 용인)" size="16"><input id="cGroup" placeholder="조 (ESG만, 예: 1,4,11)" size="14"><button id="addC">상담사 추가</button><span class="m" id="addMsg"></span></div>';
-  $('root').innerHTML = h;
-  $('fBiz').onchange = render; $('fCo').onchange = render; $('refresh').onclick = load;
-  $('newBtn').onclick = () => window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN), '_blank');
-  $('addC').onclick = async () => {
+    '<div id="addBox"><input id="cName" placeholder="이름" size="8"><input id="cPhone" placeholder="연락처" size="12"><input id="cBiz" placeholder="사업 (예: ESG, 용인)" size="16"><input id="cGroup" placeholder="조 (ESG만, 예: 1,4,11)" size="14"><button class="b" id="addC">상담사 추가</button><span class="m" id="addMsg"></span></div>';
+}
+
+$('dashBtn').onclick = () => go('dash'); $('coBtn').onclick = () => go('co');
+['fBiz', 'fCo'].forEach(id => $(id).onchange = () => { renderList(); if (VIEW === 'dash') dash(); });
+$('search').oninput = () => { renderList(); if (VIEW === 'dash') dash(); };
+$('list').onclick = e => { const it = e.target.closest('.p-item'); if (it) go(it.dataset.id); };
+$('main').onclick = async e => {
+  const tr = e.target.closest('tr[data-id]'); if (tr && !e.target.closest('a')) return go(tr.dataset.id);
+  if (e.target.id === 'newBtn') return window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN), '_blank');
+  if (e.target.id === 'refresh') return load();
+  if (e.target.id === 'addC') {
     const name = $('cName').value.trim(); if (!name) { $('addMsg').textContent = '이름을 적어 주세요.'; return; }
     const j = await post({ action: 'addCounselor', name: name, phone: $('cPhone').value, biz: $('cBiz').value, group: $('cGroup').value });
-    $('addMsg').textContent = j.ok ? (j.existed ? '같은 이름이 있어 사업·조를 합쳤어요.' : '추가했어요.') : '실패: ' + j.error; if (j.ok) load();
-  };
-  $('root').onclick = async e => {
-    const b = e.target.closest('button[data-act]'); if (!b) return; const a = b.dataset.act;
-    if (a === 'edit') window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN) + '&edit=' + encodeURIComponent(b.dataset.id), '_blank');
-    if (a === 'copy') { const url = BASE + 'index.html?t=' + b.dataset.t; try { await navigator.clipboard.writeText(url); b.textContent = '복사됨'; } catch (er) { prompt('이 링크를 복사하세요', url); } }
-    if (a === 'regen') { b.disabled = true; b.textContent = '만드는 중…'; const j = await post({ action: 'regenPdf', id: b.dataset.id }); alert(j.ok ? 'PDF를 다시 만들었어요.' : '실패: ' + j.error); load(); }
-    if (a === 'del' && confirm('이 보고서와 PDF를 지울까요? (척도 응답시트에 이미 더해진 줄은 남아요)')) { const j = await post({ action: 'deleteReport', id: b.dataset.id }); if (!j.ok) alert('실패: ' + j.error); load(); }
-    if (a === 'rm' && confirm('이 상담사를 목록에서 지울까요? (쓴 보고서는 그대로 남아요)')) { const j = await post({ action: 'removeCounselor', token: b.dataset.t }); if (!j.ok) alert('실패: ' + j.error); load(); }
-  };
-}
+    if (j.ok) { await load(); VIEW = 'co'; show(); $('addMsg').textContent = j.existed ? '같은 이름이 있어 사업·조를 합쳤어요.' : '추가했어요.'; } else $('addMsg').textContent = '실패: ' + j.error;
+    return;
+  }
+  const b = e.target.closest('button[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'edit') window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN) + '&edit=' + encodeURIComponent(b.dataset.id), '_blank');
+  if (a === 'copy') { const url = BASE + 'index.html?t=' + b.dataset.t; try { await navigator.clipboard.writeText(url); b.textContent = '복사됨'; } catch (er) { prompt('이 링크를 복사하세요', url); } }
+  if (a === 'regen') { b.disabled = true; b.textContent = '만드는 중…'; const j = await post({ action: 'regenPdf', id: b.dataset.id }); alert(j.ok ? 'PDF를 다시 만들었어요.' : '실패: ' + j.error); await load(); }
+  if (a === 'del' && confirm('이 보고서와 PDF를 지울까요? (척도 응답시트에 이미 더해진 줄은 남아요)')) { const j = await post({ action: 'deleteReport', id: b.dataset.id }); if (!j.ok) alert('실패: ' + j.error); VIEW = 'dash'; await load(); }
+  if (a === 'rm' && confirm('이 상담사를 목록에서 지울까요? (쓴 보고서는 그대로 남아요)')) { const j = await post({ action: 'removeCounselor', token: b.dataset.t }); if (!j.ok) alert('실패: ' + j.error); await load(); VIEW = 'co'; show(); }
+};
 load();
 </script>
 </body>

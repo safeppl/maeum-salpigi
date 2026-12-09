@@ -69,7 +69,7 @@ const assignText = p => (p.assignments || []).map(a => a.biz + "(" + a.role + ")
 fetch(MAEUM_URL + "?action=bizList").then(r => r.json()).then(j => { if (j.ok && j.list.length) { BIZ_ALL = j.list; renderBizFilter(); } }).catch(() => {});
 
 // 2026-11-23: 시트에 저장되는 값(코치/활동가)은 그대로 두고 화면에서만 정식 명칭으로 보여줘요
-const ROLE_NAME = { "코치": "일경험 코치", "활동가": "동행활동가" };
+const ROLE_NAME = { "코치": "일경험 코치", "활동가": "동행활동가", "상담사": "집단상담 상담사" };
 const roleNames = rs => rs.map(r => ROLE_NAME[r] || r).join(", ");
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
@@ -199,17 +199,18 @@ function renderDetail(p) {
   // 2026-11-23: 이수·서류 상태를 항상 보여줘요(예전엔 이수확인 전이면 서류 상태가 안 보여서, 이미 "기존 서류 인정"된 사람인지 알 수 없었음)
   if (p.done.length && p.showReject) h += '<p class="m">양성교육: ' + (p.trainedAt ? "이수확인 " + esc(p.trainedAt) : "이수확인 전") +
     ' · 서류: ' + (p.docSubmittedAt ? (p.docsAcknowledged ? "기존 서류 인정 " : "업로드 제출 ") + esc(p.docSubmittedAt) : "미제출") + '</p>';
-  const isComplete = p.showReject && !p.showCoach && !p.showActivist && !p.needsTraining && p.docSubmittedAt;
+  const isComplete = p.showReject && !p.showCoach && !p.showActivist && !p.showCounselor && !p.needsTraining && p.docSubmittedAt;
   if (isComplete) h += '<p class="m" style="color:#2C6765;font-weight:700">✅ 등록 완료 — 희망한 역할 등록, 양성교육 이수확인, 서류 제출까지 모두 끝났어요.</p>';
   h += '<div class="btns">' +
     (p.showCoach ? '<button class="act coach" id="btnCoach">일경험 코치로 등록</button>' : '') +
     (p.showActivist ? '<button class="act activist" id="btnActivist">동행활동가로 등록</button>' : '') +
     (p.showCoach && p.showActivist ? '<button class="act activist" id="btnBoth">동행활동가+일경험 코치 둘 다 등록</button>' : '') +
+    (p.showCounselor ? '<button class="act coach" id="btnCounselor">집단상담 상담사로 등록</button>' : '') +
     (p.showReject ? '<button class="act rej" id="btnReject">반려</button>' : '') +
     (p.needsTraining ? '<button class="act coach" id="btnTrain">' + (p.docSubmittedAt ? '이수확인(서류는 이미 제출·인정됨)' : '이수확인 · 서류 업로드 링크 발급') + '</button>' : '') +
     (p.canAcknowledgeDocs ? '<button class="act rej" id="btnAck">기존 서류 제출 인정(재업로드 생략)</button>' : '') +
     (p.docsAcknowledged ? '<button class="act rej" id="btnUnack">서류 인정 취소</button>' : '') +
-    (p.addableRoles || []).map(r => '<button class="act ' + (r === "코치" ? "coach" : "activist") + ' addRole" data-role="' + r + '">' + ROLE_NAME[r] + ' 역할 추가 등록</button>').join("") +
+    (p.addableRoles || []).map(r => '<button class="act ' + (r === "활동가" ? "activist" : "coach") + ' addRole" data-role="' + r + '">' + ROLE_NAME[r] + ' 역할 추가 등록</button>').join("") +
     '</div>';
   h += '<div class="btns"><button class="act rej" id="btnDocs">📁 서류 보기</button></div><div id="docPanel"></div>';
   h += '<div class="btns" style="margin-top:24px;padding-top:12px;border-top:1px solid var(--border)">' +
@@ -220,6 +221,7 @@ function renderDetail(p) {
   if (p.showCoach) document.getElementById("btnCoach").addEventListener("click", e => act(p.rowIndex, "adminApproveCoach", e.target, "일경험 코치 등록"));
   if (p.showActivist) document.getElementById("btnActivist").addEventListener("click", e => act(p.rowIndex, "adminApproveActivist", e.target, "동행활동가 등록"));
   if (p.showCoach && p.showActivist) document.getElementById("btnBoth").addEventListener("click", e => act(p.rowIndex, "adminApproveBoth", e.target, "동행활동가+일경험 코치 등록"));
+  if (p.showCounselor) document.getElementById("btnCounselor").addEventListener("click", e => act(p.rowIndex, "adminApproveCounselor", e.target, "집단상담 상담사 등록"));
   if (p.showReject) document.getElementById("btnReject").addEventListener("click", e => act(p.rowIndex, "adminReject", e.target, "반려"));
   if (p.needsTraining) document.getElementById("btnTrain").addEventListener("click", e => trainBtn(p.rowIndex, e.target));
   if (p.canAcknowledgeDocs) document.getElementById("btnAck").addEventListener("click", e => act(p.rowIndex, "adminAcknowledgeDocs", e.target, "서류 제출 인정"));
