@@ -8,7 +8,7 @@
   const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const won = n => new Intl.NumberFormat("ko-KR").format(Math.round(n || 0)) + "원";
 
-  const S = { screen: "loading", data: null, q: "", filter: "진행중", biz: "", code: null, open: { roster: false, coach: false } };
+  const S = { screen: "loading", data: null, q: "", filter: "진행중", biz: "", code: null, view: "dash", coachSel: "", open: { roster: false, coach: false } };
   const STAGES = ["신청", "코칭", "계획서작성", "일경험 진행", "서비스 종료", "만족도조사", "사후검사", "완료"];
 
   async function api(payload) {
@@ -142,7 +142,8 @@
     const cs = p.comments || [];
     return '<details class="plan-block"' + (cs.length ? " open" : "") + '><summary>코칭 멘트 ' + cs.length + '건</summary>' +
       (cs.length ? cs.map(c => '<div class="coach-meta" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px"><b>' + (c.round ? c.round + '회차 · ' : "") + e(c.date) + '</b> · 적응도 ' + e(c.avg) +
-        ' (' + Object.keys(c.scores || {}).map(f => e(f) + ' ' + (c.scores[f] == null ? "-" : c.scores[f])).join(" · ") + ')<br><span style="white-space:pre-wrap">' + e(c.comment) + '</span></div>').join("") : '<div class="coach-meta">아직 코치가 남긴 멘트가 없어요.</div>') +
+        ' (' + Object.keys(c.scores || {}).map(f => e(f) + ' ' + (c.scores[f] == null ? "-" : c.scores[f])).join(" · ") + ')<br><span style="white-space:pre-wrap">' + e(c.comment) + '</span>' +
+        (c.photos && c.photos.length ? '<br>📷 활동사진 ' + c.photos.length + '장: ' + c.photos.map((u, i) => '<a href="' + e(u) + '" target="_blank">' + (i + 1) + '</a>').join(" · ") : "") + '</div>').join("") : '<div class="coach-meta">아직 코치가 남긴 멘트가 없어요.</div>') +
       '</details>';
   }
   function historyBlock(p) {
@@ -207,7 +208,17 @@
     $("yearFilter").innerHTML = ['<option value="">전체 연도</option>'].concat(years.map(y => '<option value="' + y + '"' + (y === S.year ? " selected" : "") + '>' + y + '년</option>')).join("");
     const cnt = st => st === "전체" ? ps.length : ps.filter(p => p.status === st).length;
     $("filters").innerHTML = ["진행중", "전체", "중단", "완료"].map(f => '<button data-f="' + f + '" class="' + (f === S.filter ? "on" : "") + '">' + f + " " + cnt(f) + '</button>').join("");
-    $("dashBtn").textContent = S.code ? "← 대시보드" : "대시보드";
+    $("nav").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === S.view && !S.code));
+    const isCoach = S.view === "coach" && !S.code;
+    ["bizFilter", "yearFilter", "filters"].forEach(id => { $(id).style.display = isCoach ? "none" : ""; });
+    $("search").placeholder = isCoach ? "코치 이름 검색" : "이름·참여번호 검색";
+    if (isCoach) {
+      const q = S.q.trim();
+      $("list").innerHTML = (d.coaches || []).filter(c => !q || String(c.name).indexOf(q) >= 0).map(c =>
+        '<div class="p-item' + (c.name === S.coachSel ? " on" : "") + '" data-coach="' + e(c.name) + '"><b>' + e(c.name) + '</b><span class="p-meta">담당 ' + (c.count || 0) + '명' + (c.phone ? " · " + e(c.phone) : "") + '</span></div>').join("") ||
+        '<div class="empty" style="padding:12px">해당하는 코치가 없어요.</div>';
+      return;
+    }
     $("list").innerHTML = ps.filter(matches).map(p =>
       '<div class="p-item' + (p.code === S.code ? " on" : "") + '" data-code="' + e(p.code) + '"><b>' + e(p.code) + '</b> ' + e(p.name) +
       (p.pendingCount || p.planStatus === "대기" ? ' <span class="p-warn">●</span>' : "") +
@@ -220,8 +231,12 @@
   $("bizFilter").addEventListener("change", ev => { S.biz = ev.target.value; refilter(); });
   $("yearFilter").addEventListener("change", ev => { S.year = ev.target.value; refilter(); });
   $("filters").addEventListener("click", ev => { const b = ev.target.closest("button[data-f]"); if (b) { S.filter = b.dataset.f; refilter(); } });
-  $("dashBtn").addEventListener("click", () => { S.code = null; render(); });
-  $("list").addEventListener("click", ev => { const it = ev.target.closest(".p-item"); if (it) { S.code = it.dataset.code; render(); $("main").scrollTop = 0; } });
+  $("nav").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if (!b) return; S.view = b.dataset.v; S.code = null; S.coachSel = ""; render(); $("main").scrollTop = 0; });
+  $("list").addEventListener("click", ev => {
+    const it = ev.target.closest(".p-item"); if (!it) return;
+    if (it.dataset.coach !== undefined) { S.coachSel = S.coachSel === it.dataset.coach ? "" : it.dataset.coach; render(); $("main").scrollTop = 0; return; }
+    S.code = it.dataset.code; render(); $("main").scrollTop = 0;
+  });
 
   // 2026-12-07: 사이드바에서 사업을 고르면 대시보드 모든 칸이 그 사업만, '전체 사업'이면 칸 안에서 사업별로 묶어 보여줘요.
   const inBiz = b => !S.biz || (b || "미분류") === S.biz;
@@ -267,10 +282,10 @@
     S[sel.dataset.kind + "Who"] = sel.value; const box = $("done-" + sel.dataset.kind); if (box) box.innerHTML = doneBody(sel.dataset.kind);
   });
   // 대시보드 맨 위 바로가기: 누르면 그 구역으로 부드럽게 내려가요(스크롤해도 따라다니게 고정).
-  function jumpBar(nTodo, nRoster) {
+  function jumpBar(nTodo) {
     const nAtt = ((S.att && S.att.rows) || []).filter(r => r.code && r.name && !r.confirmed).length;
-    const items = [["sec-todo", "지금 처리할 일", nTodo], ["sec-roster", "참여자 현황", nRoster], ["sec-attend", "집체코칭 출석", nAtt ? nAtt + " 대기" : ""],
-      ["sec-admin", "관리 작업", ""], ["sec-coach", "코치", ""], ["sec-bizset", "사업별 보상 설정", ""], ["sec-pay", "보상금 계산", ""], ["sec-sms", "문자 발송 설정", ""]];
+    const items = [["sec-todo", "지금 처리할 일", nTodo], ["sec-attend", "집체코칭 출석", nAtt ? nAtt + " 대기" : ""],
+      ["sec-bizset", "사업별 보상 설정", ""], ["sec-pay", "보상금 계산", ""], ["sec-sms", "문자 발송 설정", ""]];
     return '<div id="jumpbar">' + items.map(x => '<button class="jump" data-jump="' + x[0] + '">' + x[1] + (x[2] !== "" ? ' <small>' + x[2] + '</small>' : "") + '</button>').join("") + '</div>';
   }
   app.addEventListener("click", ev => {
@@ -353,21 +368,22 @@
       (p.planStatus === "대기" ? "계획서 승인 대기 " : "") + (p.pendingCount ? "출퇴근 인증 대기 " + p.pendingCount + "건" : "") + '</div>').join("") : '<p class="empty">지금 처리할 일이 없어요.</p>';
     const coaches = d.coaches || [];
     const coachOpts = ['<option value="">담당 코치(나중에 정해도 돼요)</option>'].concat(coaches.map(c => '<option value="' + e(c.name) + '">' + e(c.name) + '</option>')).join("");
+    const head = noteHtml() + (d.bizError ? '<div class="banner warn" style="margin-bottom:12px"><b>사업 정보를 불러오지 못해 "미분류"로 보여요.</b> ' + e(d.bizError) + '</div>' : "");
+    const coachShown = coaches.filter(c => !S.coachSel || c.name === S.coachSel);
+    if (S.view === "part") return head + '<div class="brand"><b>참여자 관리</b><span>' + shown.length + '명 · 사이드바 필터 기준</span></div>' + ('<div class="coach-card"><b>참여자 추가</b><div class="coach-meta">마음살피기 참여번호를 그대로 넣어 주세요. 마음살피기 승인으로 이미 올라온 분은 목록에서 [링크 문자 보내기]를 쓰면 돼요.</div>' +
+      '<div class="form-row"><input id="np-code" placeholder="참여번호(예: YI26-003)"><input id="np-name" placeholder="이름"><input id="np-phone" placeholder="연락처(01012345678)"><select id="np-coach">' + coachOpts + '</select></div>' +
+      '<div class="form-row"><label><input type="checkbox" id="np-send" checked> 추가하면서 링크 문자 보내기</label><button class="btn btn-primary btn-sm" data-addp="1">참여자 추가</button></div></div>') + ('<h2 class="sec-h" id="sec-roster">참여자 현황 (' + shown.length + '명 · 사이드바 필터 기준)</h2>' + rosterTable(S.biz ? shown : shown.slice().sort(byBiz))) + '<div class="act-msg" id="act-msg"></div>';
+    if (S.view === "coach") return head + '<div class="brand"><b>코치 관리</b><span>' + coaches.length + '명</span></div>' + ('<div class="coach-card" id="sec-coach"><b>코치 (' + coachShown.length + '명' + (S.coachSel ? ' · ' + e(S.coachSel) + ' 코치만 보는 중 — 왼쪽 [코치 관리]를 누르면 전체' : '') + ')</b>' +
+      (coachShown.length ? coachShown.map(c => '<div class="coach-meta" style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>' + e(c.name) + '</b> · ' + e(c.phone || "—") + ' <span class="muted">(담당 ' + (c.count || 0) + '명)</span> <button class="btn btn-ghost btn-sm" data-sendlink="' + e(c.name) + '" data-who="coach">코치 링크 문자 보내기</button> <button class="btn btn-ghost btn-sm" data-copy="' + e(c.link) + '">🔗 링크 복사</button> <button class="btn btn-ghost btn-sm" data-delcoach="' + e(c.name) + '">🗑 삭제</button>' +
+        '<div style="margin-top:4px">' + (d.participants.filter(p => p.coach === c.name).map(p => '<a href="#" data-open="' + e(p.code) + '">' + e(p.name) + '</a>').join(" · ") || '<span class="muted">담당 참여자 없음</span>') + '</div></div>').join("") : '<p class="empty">등록된 코치가 없어요.</p>') +
+      '<div class="form-row"><input id="nc-name" placeholder="코치 이름"><input id="nc-phone" placeholder="연락처"><label><input type="checkbox" id="nc-send" checked> 문자 보내기</label><button class="btn btn-primary btn-sm" data-addc="1">코치 추가</button></div></div>') + '<div class="act-msg" id="act-msg"></div>';
     return noteHtml() + (d.bizError ? '<div class="banner warn" style="margin-bottom:12px"><b>사업 정보를 불러오지 못해 "미분류"로 보여요.</b> ' + e(d.bizError) + '</div>' : "") +
       '<div class="brand"><b>일경험 관리자 대시보드</b><span>' + e(d.weekStart) + ' 주 시작 기준 · 진행중 ' + active.length + '명</span></div>' +
-      jumpBar(todo.length, shown.length) +
+      jumpBar(todo.length) +
       '<h2 class="sec-h" id="sec-todo">지금 처리할 일 (' + todo.length + '명)</h2><div class="coach-card">' + todoRows + '</div>' +
       '<details class="plan-block" style="margin-top:8px"><summary>처리된 인증·반려 내역 보기 (인증 ' + okList.length + ' · 반려 ' + rejList.length + ')</summary>' +
         '<div class="split2"><div>' + doneColumn("ok", "✓ 인증 완료", okList) + '</div><div>' + doneColumn("rej", "↩ 반려", rejList) + '</div></div></details>' +
-      '<details class="sec-d" id="sec-roster" data-k="roster"' + (S.open.roster ? " open" : "") + '><summary class="sec-h">참여자 현황 (' + shown.length + '명 · 사이드바 필터 기준) — 눌러서 펼치기</summary>' + rosterTable(S.biz ? shown : shown.slice().sort(byBiz)) + '</details>' +
       '<h2 class="sec-h" id="sec-attend">집체코칭 출석</h2>' + attendSection() +
-      '<h2 class="sec-h" id="sec-admin">관리 작업 (시트 [일경험 관리] 메뉴와 같아요)</h2>' +
-      '<div class="coach-card"><b>참여자 추가</b><div class="coach-meta">마음살피기 참여번호를 그대로 넣어 주세요. 마음살피기 승인으로 이미 올라온 분은 목록에서 [링크 문자 보내기]를 쓰면 돼요.</div>' +
-      '<div class="form-row"><input id="np-code" placeholder="참여번호(예: YI26-003)"><input id="np-name" placeholder="이름"><input id="np-phone" placeholder="연락처(01012345678)"><select id="np-coach">' + coachOpts + '</select></div>' +
-      '<div class="form-row"><label><input type="checkbox" id="np-send" checked> 추가하면서 링크 문자 보내기</label><button class="btn btn-primary btn-sm" data-addp="1">참여자 추가</button></div></div>' +
-      '<details class="coach-card" id="sec-coach" data-k="coach" style="margin-top:10px"' + (S.open.coach ? " open" : "") + '><summary><b>코치 (' + coaches.length + '명)</b> — 눌러서 펼치기</summary>' +
-      (coaches.length ? coaches.map(c => '<div class="coach-meta">' + e(c.name) + ' · ' + e(c.phone || "—") + ' <span class="muted">(담당 ' + (c.count || 0) + '명)</span> <button class="btn btn-ghost btn-sm" data-sendlink="' + e(c.name) + '" data-who="coach">코치 링크 문자 보내기</button> <button class="btn btn-ghost btn-sm" data-copy="' + e(c.link) + '">🔗 링크 복사</button> <button class="btn btn-ghost btn-sm" data-delcoach="' + e(c.name) + '">🗑 삭제</button></div>').join("") : '<p class="empty">등록된 코치가 없어요.</p>') +
-      '<div class="form-row"><input id="nc-name" placeholder="코치 이름"><input id="nc-phone" placeholder="연락처"><label><input type="checkbox" id="nc-send" checked> 문자 보내기</label><button class="btn btn-primary btn-sm" data-addc="1">코치 추가</button></div></details>' +
       bizSetCard() +
       '<div class="coach-card" id="sec-pay" style="margin-top:10px"><b>보상금 계산 (참여자별)</b><div class="coach-meta">출퇴근을 <b>인증할 때, 계획서가 바뀔 때, 사업 설정을 저장할 때마다 자동으로</b> 참여자별 지급 예정 줄이 맞춰져요. 이 버튼은 모든 달을 직접 다시 계산해 볼 때 써요. 이미 지급완료인 줄은 건드리지 않아요.</div>' +
       '<div><button class="btn btn-primary btn-sm" data-calc="1">보상금 다시 계산하기 (모든 달)</button></div>' + payResult() + '</div>' +
@@ -651,7 +667,7 @@
     else body = dashboard();
     app.innerHTML = body;
     renderSide();
-    if (S.screen === "ready" && !S.code && !S.smsText) loadSmsStatus();
+    if (S.screen === "ready" && !S.code && S.view === "dash" && !S.smsText) loadSmsStatus();
   }
 
   async function load() {

@@ -8,7 +8,7 @@
   const e = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const SCALE = ["전혀 그렇지 않다", "그렇지 않다", "그렇다", "매우 그렇다"];
-  const S = { screen: "loading", data: null, saving: {}, round: {} };
+  const S = { screen: "loading", data: null, saving: {}, round: {}, photos: {} }; // photos[code]: 아직 저장 안 한 활동사진(base64)
 
   async function api(payload) {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
@@ -104,7 +104,42 @@
       '<div class="form-row" style="margin:0 0 8px"><select id="round-' + e(p.code) + '" data-roundpick="' + e(p.code) + '" style="flex:none;min-width:150px">' + opts.join("") + '</select>' +
       '<label class="coach-meta">코칭 날짜 <input type="date" id="cdate-' + e(p.code) + '" value="' + e(ex ? ex.date : td) + '"></label></div>' +
       S.data.factors.map(f => adaptRow(p, f, ex ? ex.scores : null)).join("") + '</div>' +
-      '<textarea placeholder="이 회차 코칭 멘트를 남겨주세요." data-code="' + e(p.code) + '">' + e(ex ? ex.comment : "") + '</textarea>';
+      '<textarea placeholder="이 회차 코칭 멘트를 남겨주세요." data-code="' + e(p.code) + '">' + e(ex ? ex.comment : "") + '</textarea>' +
+      '<div class="adapt-block"><p class="adapt-title">활동 사진 증빙 <span class="muted">(선택 · 한 번에 최대 6장)</span></p>' +
+      (ex && ex.photos && ex.photos.length ? '<div class="coach-meta">이 회차에 이미 올린 사진 ' + ex.photos.length + '장 — 저장하면 새 사진이 덧붙여져요.</div>' : "") +
+      '<input type="file" accept="image/*" multiple data-photo="' + e(p.code) + '"><div class="phv" id="phv-' + e(p.code) + '">' + photoPreview(p.code) + '</div></div>';
+  }
+  // 사진 미리보기: 저장 전까지는 화면에만 있어요(✕로 뺄 수 있어요). 다시 그려져도 남아 있게 S.photos에 둬요.
+  function photoPreview(code) {
+    return (S.photos[code] || []).map((b, i) => '<span class="ph"><img src="data:image/jpeg;base64,' + b + '" alt=""><button type="button" data-phdel="' + e(code) + '|' + i + '" title="빼기">✕</button></span>').join("");
+  }
+  function resizePhoto(file, maxSize) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("read_fail"));
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("decode_fail"));
+        img.onload = () => {
+          const k = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+          const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL("image/jpeg", 0.7).split(",")[1]);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  async function addPhotos(code, files) {
+    const list = S.photos[code] = S.photos[code] || [];
+    const box = document.getElementById("msg-" + code);
+    for (const f of Array.from(files)) {
+      if (list.length >= 6) { if (box) box.textContent = "사진은 한 번에 6장까지 올릴 수 있어요."; break; }
+      try { list.push(await resizePhoto(f, 1280)); } catch (err) { if (box) box.textContent = "사진 한 장을 읽지 못했어요."; }
+    }
+    const pv = document.getElementById("phv-" + code); if (pv) pv.innerHTML = photoPreview(code);
   }
 
   function participantCard(p) {
@@ -201,11 +236,17 @@
   }
 
   app.addEventListener("change", ev => {
+    if (ev.target.dataset && ev.target.dataset.photo) { addPhotos(ev.target.dataset.photo, ev.target.files); ev.target.value = ""; return; }
     if (ev.target.id === "bizPick") { S.biz = ev.target.value; S.code = null; render(); }
     else if (ev.target.id === "partPick") { S.code = ev.target.value; render(); }
-    else if (ev.target.dataset && ev.target.dataset.roundpick) { S.round[ev.target.dataset.roundpick] = Number(ev.target.value); render(); }
+    else if (ev.target.dataset && ev.target.dataset.roundpick) { S.round[ev.target.dataset.roundpick] = Number(ev.target.value); S.photos[ev.target.dataset.roundpick] = []; render(); } // 회차를 바꾸면 아직 저장 안 한 사진은 비워요
   });
 
+  app.addEventListener("click", ev => { // 미리보기의 ✕ — 나중에 다시 그려지는 칸이라 위임으로 받아요
+    const b = ev.target.closest("button[data-phdel]"); if (!b) return;
+    const [c, i] = b.dataset.phdel.split("|"); (S.photos[c] || []).splice(Number(i), 1);
+    const pv = document.getElementById("phv-" + c); if (pv) pv.innerHTML = photoPreview(c);
+  });
   function bind() {
     document.querySelectorAll(".coach-save").forEach(btn => btn.addEventListener("click", () => saveComment(btn.dataset.code)));
     document.querySelectorAll(".plan-approve").forEach(btn => btn.addEventListener("click", () => reviewPlan(btn.dataset.code, "승인")));
@@ -244,9 +285,9 @@
     msg.textContent = "저장하는 중…";
     try {
       if (!DEMO) {
-        const r = await api({ action: "coachComment", token, code, round, date, comment, scores });
-        if (!r.ok) throw new Error(r.error || "fail");
-        S.round[code] = round;
+        const r = await api({ action: "coachComment", token, code, round, date, comment, scores, photos: S.photos[code] || [] });
+        if (!r.ok) { if (r.error === "too_many_photos" || r.error === "photo_failed") { msg.textContent = r.error === "too_many_photos" ? "이 회차 사진이 너무 많아요(최대 12장)." : "사진을 저장하지 못했어요. 다시 시도해 주세요."; return; } throw new Error(r.error || "fail"); }
+        S.round[code] = round; S.photos[code] = [];
         await load(); // 저장한 내용이 목록에 반영되게 다시 불러와요
       }
       const m2 = document.getElementById("msg-" + code); if (m2) m2.textContent = "저장했어요.";

@@ -68,4 +68,8 @@ details.mfold > summary { cursor: pointer; padding: 6px 0; }
 .fold details.mfold > summary { justify-content: flex-start; gap: 8px; margin-bottom: 0; }
 .fold details.mfold > summary::after { content: "▾"; margin-left: auto; }
 .fold details.mfold[open] > summary::after { content: "▴"; }
+.phv { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.phv .ph { position: relative; }
+.phv img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.phv .ph button { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: #B3261E; color: #fff; font-size: 11px; line-height: 20px; cursor: pointer; }
 .ci-photo { display: block; max-width: 100%; max-height: 320px; margin-top: 6px; border-radius: 8px; }
