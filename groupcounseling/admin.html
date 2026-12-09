@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta property="og:title" content="집단상담 보고서 관리">
+<meta property="og:description" content="안전한더유스 집단상담 보고서 관리 화면">
 <title>집단상담 보고서 관리</title>
 <style>
   :root { --teal:#2C6765; --orange:#D68B47; --bg:#EDF1EC; --surface:#fff; --text:#1E2A2B; --muted:#5A6968; --border:#D2DAD3; }
@@ -71,19 +73,28 @@ async function load() {
 }
 function fillFilters() {
   const keep = (id, label, vals) => { const cur = $(id).value; $(id).innerHTML = '<option value="">' + label + '</option>' + vals.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join(''); };
-  keep('fBiz', '전체 사업', Array.from(new Set(D.reports.map(r => r.biz))));
-  keep('fCo', '전체 상담사', Array.from(new Set(D.reports.map(r => r.counselor))));
+  const bizOf = c => String(c.biz || '').split(/[,，\s]+/).filter(Boolean);
+  keep('fBiz', '전체 사업', Array.from(new Set(['ESG', '용인', '도봉', '은평'].concat(D.reports.map(r => r.biz), [].concat(...D.counselors.map(bizOf))))));
+  keep('fCo', '전체 상담사', Array.from(new Set(D.counselors.map(c => c.name).concat(D.reports.map(r => r.counselor)))));
 }
 function filtered() {
   const q = $('search').value.trim(), fb = $('fBiz').value, fc = $('fCo').value;
   return D.reports.filter(r => (!fb || r.biz === fb) && (!fc || r.counselor === fc) && (!q || (r.biz + r.counselor + (r.group || '') + '조').indexOf(q) >= 0))
     .sort((a, b) => (a.biz + a.counselor).localeCompare(b.biz + b.counselor, 'ko') || (+a.group || 0) - (+b.group || 0) || (+a.round) - (+b.round));
 }
-function renderList() {
-  $('list').innerHTML = filtered().map(r => '<div class="p-item' + (VIEW === r.id ? ' on' : '') + '" data-id="' + esc(r.id) + '">' + esc(r.biz) + ' · ' + esc(r.counselor) +
-    '<span class="p-meta">' + (r.group ? esc(r.group) + '조 ' : '') + esc(r.round) + '회차 · ' + esc(r.date) + '</span></div>').join('') || '<div class="m" style="padding:10px">보고서가 없어요.</div>';
+function filteredCo() {
+  const q = $('search').value.trim(), fb = $('fBiz').value, fc = $('fCo').value;
+  return D.counselors.filter(c => (!fb || String(c.biz || '').indexOf(fb) >= 0) && (!fc || c.name === fc) && (!q || (c.name + c.biz + c.group).indexOf(q) >= 0));
 }
-function show() { if (VIEW === 'dash') dash(); else if (VIEW === 'co') counselors(); else detail(D.reports.find(r => r.id === VIEW)); }
+// 사이드바 목록은 상담사예요(보고서가 아직 없어도 보여요). 보고서는 대시보드 표나 상담사 상세에서 열어요.
+function renderList() {
+  $('list').innerHTML = filteredCo().map(c => {
+    const n = D.reports.filter(r => r.counselor === c.name).length;
+    return '<div class="p-item' + (VIEW === 'c:' + c.token ? ' on' : '') + '" data-id="c:' + esc(c.token) + '">' + esc(c.name) +
+      '<span class="p-meta">' + esc(c.biz || '사업 미지정') + (c.group ? ' · ' + esc(c.group) + '조' : '') + ' · 보고서 ' + n + '건</span></div>';
+  }).join('') || '<div class="m" style="padding:10px">상담사가 없어요.</div>';
+}
+function show() { if (VIEW === 'dash') dash(); else if (VIEW === 'co') counselors(); else if (VIEW.indexOf('c:') === 0) coDetail(D.counselors.find(c => 'c:' + c.token === VIEW)); else detail(D.reports.find(r => r.id === VIEW)); }
 function go(v) { VIEW = v; renderList(); show(); }
 
 function dash() {
@@ -105,6 +116,15 @@ function detail(r) {
     '<p class="m">' + esc(r.mode) + ' 작성 ' + esc(r.saved) + (r.edited ? ' · 수정 ' + esc(r.edited) : '') + '</p>' +
     '<p>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">PDF 열기</a>' : '<span class="m">PDF 없음</span>') + '</p>' +
     '<div class="bar" style="margin-top:14px"><button class="b ghost" data-act="edit" data-id="' + id + '">수정</button><button class="b ghost" data-act="regen" data-id="' + id + '">PDF 다시</button><button class="b warn" data-act="del" data-id="' + id + '">삭제</button></div></div>';
+}
+function coDetail(c) {
+  if (!c) { VIEW = 'dash'; return dash(); }
+  const reps = D.reports.filter(r => r.counselor === c.name).sort((a, b) => (a.biz).localeCompare(b.biz, 'ko') || (+a.group || 0) - (+b.group || 0) || (+a.round) - (+b.round));
+  $('main').innerHTML = '<div class="report"><h3>' + esc(c.name) + ' 상담사</h3><p>사업 ' + esc(c.biz || '미지정') + ' · 조 ' + esc(c.group || '-') + ' · 연락처 ' + esc(c.phone || '-') + '</p>' +
+    '<div class="bar" style="margin-top:12px"><button class="b ghost" data-act="copy" data-t="' + esc(c.token) + '">작성 링크 복사</button><button class="b warn" data-act="rm" data-t="' + esc(c.token) + '">삭제</button></div></div>' +
+    '<h2>쓴 보고서 (' + reps.length + '건)</h2><table><tr><th>사업·조</th><th>회차</th><th>상담일</th><th>PDF</th></tr>' +
+    reps.map(r => '<tr style="cursor:pointer" data-id="' + esc(r.id) + '"><td>' + esc(r.biz) + (r.group ? ' · ' + esc(r.group) + '조' : '') + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.date) + '</td><td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">열기</a>' : '-') + '</td></tr>').join('') +
+    (reps.length ? '' : '<tr><td colspan="4" class="m">아직 보고서가 없어요.</td></tr>') + '</table>';
 }
 function counselors() {
   $('main').innerHTML = '<h2>상담사 관리</h2><p class="m" style="margin:0 0 8px">상담사에게는 아래 링크를 보내 주세요(본인 전용 링크). 활동가 신청서에서 "집단상담 상담사" 역할로 등록하면 여기에도 자동으로 나타나요. 등록 없이 쓰려면 대시보드의 "직접(수기) 작성"을 쓰세요(링크는 만들어지지 않아요).</p>' +
@@ -133,7 +153,7 @@ $('main').onclick = async e => {
   if (a === 'copy') { const url = BASE + 'index.html?t=' + b.dataset.t; try { await navigator.clipboard.writeText(url); b.textContent = '복사됨'; } catch (er) { prompt('이 링크를 복사하세요', url); } }
   if (a === 'regen') { b.disabled = true; b.textContent = '만드는 중…'; const j = await post({ action: 'regenPdf', id: b.dataset.id }); alert(j.ok ? 'PDF를 다시 만들었어요.' : '실패: ' + j.error); await load(); }
   if (a === 'del' && confirm('이 보고서와 PDF를 지울까요? (척도 응답시트에 이미 더해진 줄은 남아요)')) { const j = await post({ action: 'deleteReport', id: b.dataset.id }); if (!j.ok) alert('실패: ' + j.error); VIEW = 'dash'; await load(); }
-  if (a === 'rm' && confirm('이 상담사를 목록에서 지울까요? (쓴 보고서는 그대로 남아요)')) { const j = await post({ action: 'removeCounselor', token: b.dataset.t }); if (!j.ok) alert('실패: ' + j.error); await load(); VIEW = 'co'; show(); }
+  if (a === 'rm' && confirm('이 상담사를 목록에서 지울까요? (쓴 보고서는 그대로 남아요)')) { const j = await post({ action: 'removeCounselor', token: b.dataset.t }); if (!j.ok) alert('실패: ' + j.error); VIEW = 'co'; await load(); }
 };
 load();
 </script>
