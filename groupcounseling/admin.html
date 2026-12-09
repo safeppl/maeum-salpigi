@@ -122,6 +122,9 @@ function coDetail(c) {
   const reps = D.reports.filter(r => r.counselor === c.name).sort((a, b) => (a.biz).localeCompare(b.biz, 'ko') || (+a.group || 0) - (+b.group || 0) || (+a.round) - (+b.round));
   $('main').innerHTML = '<div class="report"><h3>' + esc(c.name) + ' 상담사</h3><p>사업 ' + esc(c.biz || '미지정') + ' · 조 ' + esc(c.group || '-') + ' · 연락처 ' + esc(c.phone || '-') + '</p>' +
     '<div class="bar" style="margin-top:12px"><button class="b ghost" data-act="copy" data-t="' + esc(c.token) + '">작성 링크 복사</button><button class="b warn" data-act="rm" data-t="' + esc(c.token) + '">삭제</button></div></div>' +
+    (String(c.biz || '').indexOf('ESG') >= 0
+      ? '<div class="bar" style="margin-top:12px"><b style="font-size:13px">ESG 조 배정</b><input id="coGroup" size="16" placeholder="예: 1, 4, 11" value="' + esc(c.group || '') + '"><button class="b" data-act="setgrp" data-t="' + esc(c.token) + '">조 저장</button><span class="m" id="grpMsg">배정하면 이 상담사는 배정된 조의 보고서만 쓸 수 있어요(비워 두면 직접 입력).</span></div>'
+      : '<p class="m" style="margin-top:12px">조 배정은 ESG 상담사에게만 해당돼요(사업에 ESG를 먼저 더해 주세요).</p>') +
     '<h2>쓴 보고서 (' + reps.length + '건)</h2><table><tr><th>사업·조</th><th>회차</th><th>상담일</th><th>PDF</th></tr>' +
     reps.map(r => '<tr style="cursor:pointer" data-id="' + esc(r.id) + '"><td>' + esc(r.biz) + (r.group ? ' · ' + esc(r.group) + '조' : '') + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.date) + '</td><td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">열기</a>' : '-') + '</td></tr>').join('') +
     (reps.length ? '' : '<tr><td colspan="4" class="m">아직 보고서가 없어요.</td></tr>') + '</table>';
@@ -149,6 +152,12 @@ $('main').onclick = async e => {
     return;
   }
   const b = e.target.closest('button[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'setgrp') {
+    const c = D.counselors.find(x => x.token === b.dataset.t); b.disabled = true;
+    const j = await post({ action: 'setCounselor', token: b.dataset.t, biz: c.biz, group: $('coGroup').value });
+    if (!j.ok) { $('grpMsg').textContent = '실패: ' + j.error; b.disabled = false; return; }
+    await load(); $('grpMsg').textContent = '저장했어요(조: ' + (j.group || '배정 없음') + ').';
+  }
   if (a === 'edit') window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN) + '&edit=' + encodeURIComponent(b.dataset.id), '_blank');
   if (a === 'copy') { const url = BASE + 'index.html?t=' + b.dataset.t; try { await navigator.clipboard.writeText(url); b.textContent = '복사됨'; } catch (er) { prompt('이 링크를 복사하세요', url); } }
   if (a === 'regen') { b.disabled = true; b.textContent = '만드는 중…'; const j = await post({ action: 'regenPdf', id: b.dataset.id }); alert(j.ok ? 'PDF를 다시 만들었어요.' : '실패: ' + j.error); await load(); }

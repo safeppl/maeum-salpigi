@@ -135,8 +135,13 @@ async function init() {
     LEVELS.map((l, k) => '<button type="button" data-v="' + (k + 1) + '">' + l + '</button>').join('') + '</div></div>').join('');
   $('scaleItems').onclick = e => { const b = e.target.closest('button'); if (!b) return; const box = b.closest('.sc'); scale[box.dataset.i] = +b.dataset.v;
     box.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); box.classList.remove('invalid'); };
+  if (!j.admin && j.myGroups.length) { // 관리자가 조를 배정해 둔 상담사는 배정된 조에서만 고르게 해요
+    const g = document.createElement('select'); g.id = 'group';
+    g.innerHTML = j.myGroups.map(x => '<option value="' + esc(x) + '">' + esc(x) + '조</option>').join('');
+    $('group').replaceWith(g); $('groupRow').querySelector('label').textContent = '조 (ESG) — 배정된 조';
+  }
   sel.onchange = bizChanged; bizChanged();
-  $('participants').oninput = countNames; $('group').oninput = suggestRound; $('round').onchange = suggestDate;
+  $('participants').oninput = countNames; $('group').oninput = suggestRound; $('group').onchange = suggestRound; $('round').onchange = suggestDate;
   $('tplBtn').onclick = () => { const t = ESG_TPL[$('round').value]; if (t && ($('content').value.trim() === '' || confirm('이미 적은 내용이 있어요. 표준 문구로 바꿀까요?'))) $('content').value = t; };
   $('photos').onchange = addPhotos; $('submitBtn').onclick = submit;
   initSign(); renderMine();
@@ -229,7 +234,7 @@ async function submit() {
   } else {
     msg.className = 'err';
     msg.textContent = j.error === 'duplicate' ? '같은 사업·조·회차 보고서가 이미 있어요. 위 "내가 쓴 보고서"에서 수정해 주세요.'
-      : j.error === 'missing_scale' ? '참여도 척도 11문항을 모두 선택해 주세요.' : j.error === 'busy' ? '다른 제출을 처리 중이에요. 잠시 뒤 다시 눌러 주세요.' : '제출하지 못했어요: ' + j.error;
+      : j.error === 'missing_scale' ? '참여도 척도 11문항을 모두 선택해 주세요.' : j.error === 'bad_group' ? '배정되지 않은 조예요. 배정된 조를 고르거나 관리자에게 조 배정을 요청해 주세요.' : j.error === 'busy' ? '다른 제출을 처리 중이에요. 잠시 뒤 다시 눌러 주세요.' : '제출하지 못했어요: ' + j.error;
   }
 }
 init();
