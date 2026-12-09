@@ -121,7 +121,7 @@
   }
 
   const errBox = m => { const x = document.getElementById("f-err"); if (!x) return; if (Array.isArray(m)) x.innerHTML = m.join("<br>"); else x.textContent = m || ""; };
-  const ERR_KO = { missing_fields: "필수 입력이 비어 있어요", missing_agree: "동의·서약 체크가 빠졌어요", bad_image: "사진·서명 형식이 올바르지 않아요", missing_photo: "증명사진이 없어요", missing_sign: "서명이 없어요", bad_biz: "사업 정보가 올바르지 않아요", not_found: "링크가 유효하지 않아요", missing_token: "링크가 유효하지 않아요", busy: "서버가 바빠요. 잠시 뒤 다시 눌러주세요", no_files: "파일이 비어 있어요" };
+  const ERR_KO = { missing_fields: "필수 입력이 비어 있어요", missing_agree: "동의·서약 체크가 빠졌어요", bad_image: "사진·서명 형식이 올바르지 않아요", missing_photo: "증명사진이 없어요", missing_sign: "서명이 없어요", bad_biz: "사업 정보가 올바르지 않아요", not_found: "링크가 유효하지 않아요", missing_token: "링크가 유효하지 않아요", busy: "서버가 바빠요. 잠시 뒤 다시 눌러주세요", no_files: "파일이 비어 있어요", bad_file_type: "PDF·JPG·PNG·HEIC 파일만 올릴 수 있어요", file_too_big: "파일이 너무 커요(15MB까지)" };
   const whyOf = err => err && err.name === "AbortError" ? "시간이 초과됐어요(1분)" : err && ERR_KO[err.message] ? ERR_KO[err.message] : err && /Failed to fetch|NetworkError|Load failed/i.test(err.message || "") ? "인터넷 연결 또는 서버 응답 오류" : (err && err.message) || "알 수 없는 오류";
   const mark = el => { if (el) { el.setAttribute("data-bad", "1"); el.style.outline = "2px solid #d33"; el.style.outlineOffset = "2px"; } };
   const clearMarks = () => document.querySelectorAll("[data-bad]").forEach(el => { el.removeAttribute("data-bad"); el.style.outline = ""; el.style.outlineOffset = ""; });

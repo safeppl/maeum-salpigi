@@ -133,6 +133,7 @@
 <div id="done" style="display:none">보고서를 제출했어요. 수고 많으셨어요!</div>
 
 <script>
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 const API_URL = 'https://script.google.com/macros/s/AKfycbwj4uAvLD50QYSEvq2qV1zcz0ru-wQN33gxPKrMfh6QFF3UO9zH1SDOVH1ARbXt1xc/exec';
 const token = new URLSearchParams(location.search).get('t') || '';
 
@@ -342,11 +343,11 @@ function renderMyReports(list) {
   const people = MY_PARTS.slice();
   list.forEach(r => { if (!people.some(p => p.code === r.code)) people.push({ code: r.code, name: r.name }); });
   const viewHtml = '<p class="muted" style="margin:0 0 6px"><b>보고서 전체 보기(PDF, 초기면접지 포함)</b></p>' +
-    people.map(p => '<button type="button" class="viewBtn" data-code="' + p.code + '" style="width:auto;display:inline-block;padding:6px 10px;margin:0 6px 6px 0;font-size:13px">' + p.name + '</button>').join('') +
+    people.map(p => '<button type="button" class="viewBtn" data-code="' + esc(p.code) + '" style="width:auto;display:inline-block;padding:6px 10px;margin:0 6px 6px 0;font-size:13px">' + esc(p.name) + '</button>').join('') +
     '<p class="muted" id="viewMsg" style="margin:2px 0 10px"></p><p class="muted" style="margin:0"><b>제출한 보고서</b></p>' +
     (list.length ? '' : '<p class="muted">아직 제출한 보고서가 없어요.</p>');
   wrap.innerHTML = viewHtml + list.map((r, i) =>
-    '<p class="muted" style="margin:8px 0">' + r.name + ' · ' + r.round + '회차 · ' + r.writtenAt +
+    '<p class="muted" style="margin:8px 0">' + esc(r.name) + ' · ' + esc(r.round) + '회차 · ' + esc(r.writtenAt) +
     (r.editable ? ' <button type="button" class="editBtn" data-i="' + i + '" style="width:auto;display:inline;padding:4px 8px;margin:0;font-size:12px">수정하기</button>'
       : ' <span style="color:var(--muted)">(수정 불가)</span>') + '</p>'
   ).join('');
@@ -368,7 +369,7 @@ async function viewDoc(code) {
   const bytes = Uint8Array.from(atob(res.pdf), c => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   if (win) { win.location.href = url; msg.textContent = ''; }
-  else { msg.innerHTML = '<a href="' + url + '" target="_blank" style="color:var(--teal)">' + res.name + ' 보고서 열기</a>'; }
+  else { msg.innerHTML = '<a href="' + esc(url) + '" target="_blank" style="color:var(--teal)">' + esc(res.name) + ' 보고서 열기</a>'; }
 }
 
 document.getElementById('myReportsBtn').addEventListener('click', async () => {
