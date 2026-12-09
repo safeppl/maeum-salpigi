@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="위드미 보고서 관리">
+<meta property="og:description" content="안전한더유스 자조모임(나와함께-위드미) 보고서 관리 화면">
+<title>위드미 보고서 관리</title>
+<style>
+  :root { --teal:#2C6765; --orange:#D68B47; --bg:#EDF1EC; --surface:#fff; --text:#1E2A2B; --muted:#5A6968; --border:#D2DAD3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:var(--text); }
+  #app { display:flex; min-height:100vh; }
+  #side { width:280px; flex:none; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+  #side header { padding:14px; border-bottom:1px solid var(--border); }
+  #side header b { font-size:15px; } #side header span { display:block; font-size:11.5px; color:var(--muted); margin-top:2px; }
+  #search { margin:10px 12px 6px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:12.5px; }
+  .sideSel { margin:0 12px 6px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font:inherit; font-size:12.5px; background:var(--bg); color:var(--text); width:calc(100% - 24px); }
+  #nav { display:flex; gap:5px; margin:0 12px 10px; }
+  #nav button { flex:1; padding:9px 2px; border:1px solid var(--teal); border-radius:8px; background:#fff; color:var(--teal); font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+  #nav button.on { background:var(--teal); color:#fff; }
+  #list { flex:1; overflow-y:auto; padding:4px 8px; }
+  .p-item { padding:8px 9px; border-radius:8px; cursor:pointer; margin-bottom:2px; font-size:12.5px; }
+  .p-item:hover { background:var(--bg); } .p-item.on { background:var(--teal); color:#fff; }
+  .p-meta { display:block; color:var(--muted); font-size:11px; margin-top:1px; } .p-item.on .p-meta { color:#D2E4E3; }
+  #main { flex:1; overflow-y:auto; padding:26px 32px; min-width:0; }
+  h2 { font-size:16px; margin:22px 0 10px; } h2:first-child { margin-top:0; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  input, select { font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:#fff; }
+  button.b { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:0; border-radius:8px; background:var(--teal); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--teal); border:1px solid var(--teal); } button.warn { background:#fff; color:#C0392B; border:1px solid #C0392B; }
+  .cards { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; min-width:110px; } .card b { display:block; font-size:21px; } .card span { font-size:12px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+  td, th { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:13px; } th { background:var(--bg); color:var(--teal); font-size:11.5px; }
+  td.c, th.c { text-align:center; }
+  a { color:var(--teal); } .m { font-size:12px; color:var(--muted); } .msg { padding:40px; text-align:center; color:var(--muted); }
+  .report { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; max-width:640px; }
+  .report h3 { margin:0 0 10px; font-size:15px; } .report p { margin:4px 0; font-size:13px; }
+  .box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .pchip { display:inline-flex; align-items:center; gap:6px; background:var(--bg); border-radius:999px; padding:5px 6px 5px 12px; margin:3px 4px 3px 0; font-size:13px; }
+  .pchip button { border:0; background:#fff; color:#C0392B; border-radius:50%; width:20px; height:20px; padding:0; cursor:pointer; font-size:11px; }
+  @media (max-width:760px) { #app { flex-direction:column; } #side { width:auto; border-right:0; border-bottom:1px solid var(--border); } #list { flex:none; max-height:240px; } #main { padding:18px 14px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <header><b>안전한더유스</b><span>자조모임(나와함께-위드미) 보고서 관리</span></header>
+    <input id="search" placeholder="진행자 검색">
+    <select id="fBiz" class="sideSel"></select>
+    <div id="nav"><button data-v="dash">대시보드</button><button data-v="fac">진행자 관리</button><button data-v="part">참여자 명단</button></div>
+    <div id="list"></div>
+  </div>
+  <div id="main"><div class="msg">불러오는 중…</div></div>
+</div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbwFUwvdcUUSpdBDElDKf_v9l5jdQdEkS5qmqYx5xTt3Sf-UJIlG9Q-PnVY_HOwoKFRn/exec';
+const BASE = location.href.replace(/admin\.html.*$/, '');
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+let D = null, VIEW = 'dash';
+const ROUNDS = 5;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const post = body => fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ adminToken: TOKEN }, body)) }).then(r => r.json());
+const bizOf = f => String(f.biz || '').split(/[,，\s]+/).filter(Boolean);
+
+async function load() {
+  if (API_URL.indexOf('PASTE_') === 0) { $('main').innerHTML = '<div class="msg">아직 서버 주소가 설정되지 않았어요.</div>'; return; }
+  let j;
+  for (let i = 0; i < 3; i++) { try { j = await (await fetch(API_URL + '?action=adminOverview&token=' + encodeURIComponent(TOKEN))).json(); break; } catch (e) { await new Promise(r => setTimeout(r, 800)); } }
+  if (!j) { $('main').innerHTML = '<div class="msg">서버에 연결하지 못했어요. 새로고침해 주세요.</div>'; return; }
+  if (!j.ok) { $('main').innerHTML = '<div class="msg">토큰이 맞지 않아요(' + esc(j.error) + ').</div>'; return; }
+  D = j; fillFilters(); renderList(); show();
+}
+function fillFilters() {
+  const cur = $('fBiz').value;
+  $('fBiz').innerHTML = '<option value="">전체 사업</option>' + D.bizList.map(b => '<option' + (b === cur ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
+}
+const fb = () => $('fBiz').value;
+function repsOf(f) { return D.reports.filter(r => r.counselor === f.name); }
+function filteredFac() {
+  const q = $('search').value.trim();
+  return D.facilitators.filter(f => (!fb() || bizOf(f).indexOf(fb()) >= 0) && (!q || (f.name + f.biz).indexOf(q) >= 0));
+}
+function renderList() {
+  $('list').innerHTML = filteredFac().map(f => '<div class="p-item' + (VIEW === 'f:' + f.token ? ' on' : '') + '" data-id="f:' + esc(f.token) + '">' + esc(f.name) +
+    '<span class="p-meta">' + esc(f.biz || '사업 미지정') + ' · 보고서 ' + repsOf(f).length + '건</span></div>').join('') || '<div class="m" style="padding:10px">진행자가 없어요.</div>';
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
+}
+function show() {
+  if (VIEW === 'dash') dash(); else if (VIEW === 'fac') facs(); else if (VIEW === 'part') parts();
+  else if (VIEW.indexOf('f:') === 0) facDetail(D.facilitators.find(f => 'f:' + f.token === VIEW));
+  else if (VIEW.indexOf('r:') === 0) detail(D.reports.find(r => 'r:' + r.id === VIEW));
+}
+function go(v) { VIEW = v; renderList(); show(); $('main').scrollTop = 0; }
+
+function dash() {
+  const bizs = fb() ? [fb()] : D.bizList;
+  const reps = D.reports.filter(r => bizs.indexOf(r.biz) >= 0).sort((a, b) => a.biz.localeCompare(b.biz, 'ko') || (+a.round) - (+b.round));
+  let h = '<h2>위드미 진행보고서</h2><div class="cards"><div class="card"><b>' + reps.length + '</b><span>전체 보고서</span></div>' +
+    '<div class="card"><b>' + D.facilitators.length + '</b><span>진행자</span></div><div class="card"><b>' + D.participants.length + '</b><span>등록 참여자</span></div></div>' +
+    '<div class="bar"><button class="b" id="newBtn">+ 보고서 직접(수기) 작성</button><button class="b ghost" id="refresh">새로고침</button></div>' +
+    '<h2>회차별 진행 현황</h2><table><tr><th>사업</th>' + Array.from({ length: ROUNDS }, (_, i) => '<th class="c">' + (i + 1) + '회차</th>').join('') + '</tr>';
+  bizs.forEach(b => {
+    h += '<tr><td><b>' + esc(b) + '</b></td>' + Array.from({ length: ROUNDS }, (_, i) => {
+      const r = D.reports.find(x => x.biz === b && +x.round === i + 1);
+      return '<td class="c">' + (r ? '<a href="#" data-id="r:' + esc(r.id) + '">✓ ' + esc(r.date) + '</a>' : '<span class="m">–</span>') + '</td>';
+    }).join('') + '</tr>';
+  });
+  h += '</table><h2>보고서</h2><table><tr><th>사업</th><th>회차</th><th>일자</th><th>진행자</th><th>참석</th><th>척도 평균</th><th>PDF</th></tr>';
+  reps.forEach(r => { h += '<tr style="cursor:pointer" data-id="r:' + esc(r.id) + '"><td>' + esc(r.biz) + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.date) + '</td><td>' + esc(r.counselor) + '</td><td>' + esc(r.count) + '/' + esc(r.applied) + '명</td><td>' + (r.scale == null ? '-' : r.scale) + '</td><td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">열기</a>' : '<span class="m">없음</span>') + '</td></tr>'; });
+  if (!reps.length) h += '<tr><td colspan="7" class="m">아직 보고서가 없어요.</td></tr>';
+  $('main').innerHTML = h + '</table>';
+}
+function detail(r) {
+  if (!r) { VIEW = 'dash'; return dash(); }
+  const id = esc(r.id);
+  $('main').innerHTML = '<div class="report"><h3>' + esc(r.biz) + ' · ' + esc(r.round) + '회차 · ' + esc(r.counselor) + '</h3>' +
+    '<p>일자 ' + esc(r.date) + ' · 참석 ' + esc(r.count) + '/' + esc(r.applied) + '명 · 척도 평균 ' + (r.scale == null ? '-' : r.scale) + '</p>' +
+    '<p class="m">' + esc(r.mode) + ' 작성 ' + esc(r.saved) + (r.edited ? ' · 수정 ' + esc(r.edited) : '') + '</p>' +
+    '<p>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">PDF 열기</a>' : '<span class="m">PDF 없음</span>') + '</p>' +
+    '<div class="bar" style="margin-top:14px"><button class="b ghost" data-act="edit" data-id="' + id + '">수정</button><button class="b ghost" data-act="regen" data-id="' + id + '">PDF 다시</button><button class="b warn" data-act="del" data-id="' + id + '">삭제</button></div></div>';
+}
+function facDetail(f) {
+  if (!f) { VIEW = 'dash'; return dash(); }
+  const reps = repsOf(f).sort((a, b) => a.biz.localeCompare(b.biz, 'ko') || (+a.round) - (+b.round));
+  $('main').innerHTML = '<div class="report"><h3>' + esc(f.name) + ' 진행자</h3><p>사업 ' + esc(f.biz || '미지정') + ' · 연락처 ' + esc(f.phone || '-') + '</p>' +
+    '<div class="bar" style="margin-top:12px"><button class="b ghost" data-act="copy" data-t="' + esc(f.token) + '">작성 링크 복사</button><button class="b warn" data-act="rmf" data-t="' + esc(f.token) + '">삭제</button></div></div>' +
+    '<h2>쓴 보고서 (' + reps.length + '건)</h2><table><tr><th>사업</th><th>회차</th><th>일자</th><th>PDF</th></tr>' +
+    reps.map(r => '<tr style="cursor:pointer" data-id="r:' + esc(r.id) + '"><td>' + esc(r.biz) + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.date) + '</td><td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">열기</a>' : '-') + '</td></tr>').join('') +
+    (reps.length ? '' : '<tr><td colspan="4" class="m">아직 보고서가 없어요.</td></tr>') + '</table>';
+}
+function facs() {
+  $('main').innerHTML = '<h2>진행자 관리</h2><p class="m" style="margin:0 0 8px">진행자에게는 본인 전용 링크를 보내 주세요. 활동가(코치) 신청 탭에서 "위드미 진행자" 역할로 지정하면 여기에도 자동으로 나타나요. 등록 없이 쓰려면 대시보드의 "직접(수기) 작성"을 쓰세요(링크는 만들어지지 않아요).</p>' +
+    '<table><tr><th>이름</th><th>사업</th><th>연락처</th><th>작성 링크</th><th></th></tr>' +
+    D.facilitators.map(f => '<tr><td>' + esc(f.name) + '</td><td>' + esc(f.biz) + '</td><td>' + esc(f.phone) + '</td><td><button class="b ghost" data-act="copy" data-t="' + esc(f.token) + '">링크 복사</button></td><td><button class="b warn" data-act="rmf" data-t="' + esc(f.token) + '">삭제</button></td></tr>').join('') +
+    (D.facilitators.length ? '' : '<tr><td colspan="5" class="m">등록된 진행자가 없어요.</td></tr>') + '</table>' +
+    '<div class="box"><input id="fName" placeholder="이름" size="8"><input id="fPhone" placeholder="연락처" size="12">' +
+    D.bizList.map(b => '<label style="font-size:13px"><input type="checkbox" class="fBizChk" value="' + esc(b) + '"> ' + esc(b) + '</label>').join('') +
+    '<button class="b" id="addF">진행자 추가</button><span class="m" id="addMsg"></span></div>';
+}
+function parts() {
+  const bizs = fb() ? [fb()] : D.bizList;
+  let h = '<h2>참여자 명단</h2><p class="m" style="margin:0 0 8px">사업별로 실명(+별칭)을 등록해 두면 진행자가 회차마다 참석자를 체크하고, 신청 대비 참석 현황이 자동으로 계산돼요.</p>' +
+    '<div class="box"><select id="pBiz">' + D.bizList.map(b => '<option' + (b === fb() ? ' selected' : '') + '>' + esc(b) + '</option>').join('') + '</select><input id="pName" placeholder="실명" size="8"><input id="pAlias" placeholder="별칭(선택)" size="10"><button class="b" id="addP">참여자 추가</button><span class="m" id="addMsg"></span></div>';
+  bizs.forEach(b => {
+    const ps = D.participants.filter(p => p.biz === b);
+    h += '<h2>' + esc(b) + ' (' + ps.length + '명)</h2><div>' + (ps.map(p => '<span class="pchip">' + esc(p.alias ? p.name + '(' + p.alias + ')' : p.name) + '<button data-act="rmp" data-id="' + esc(p.id) + '" title="삭제">✕</button></span>').join('') || '<span class="m">등록된 참여자가 없어요.</span>') + '</div>';
+  });
+  $('main').innerHTML = h;
+}
+
+$('nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); };
+$('fBiz').onchange = () => { renderList(); if (VIEW === 'dash' || VIEW === 'part') show(); };
+$('search').oninput = renderList;
+$('list').onclick = e => { const it = e.target.closest('.p-item'); if (it) go(it.dataset.id); };
+$('main').onclick = async e => {
+  const t = e.target.closest('[data-id]');
+  if (t && !t.dataset.act && !e.target.closest('button') && !(e.target.closest('a') && e.target.closest('a').target === '_blank')) { e.preventDefault(); return go(t.dataset.id); }
+  if (e.target.id === 'newBtn') return window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN), '_blank');
+  if (e.target.id === 'refresh') return load();
+  if (e.target.id === 'addF') {
+    const name = $('fName').value.trim(); if (!name) { $('addMsg').textContent = '이름을 적어 주세요.'; return; }
+    const biz = Array.from(document.querySelectorAll('.fBizChk:checked')).map(x => x.value).join(',');
+    const j = await post({ action: 'addFacilitator', name: name, phone: $('fPhone').value, biz: biz });
+    if (j.ok) { VIEW = 'fac'; await load(); $('addMsg').textContent = j.existed ? '같은 이름이 있어 사업을 합쳤어요.' : '추가했어요.'; } else $('addMsg').textContent = '실패: ' + j.error;
+    return;
+  }
+  if (e.target.id === 'addP') {
+    const name = $('pName').value.trim(); if (!name) { $('addMsg').textContent = '실명을 적어 주세요.'; return; }
+    const j = await post({ action: 'addParticipant', biz: $('pBiz').value, name: name, alias: $('pAlias').value });
+    if (j.ok) { VIEW = 'part'; await load(); } else $('addMsg').textContent = j.error === 'duplicate' ? '같은 사업에 같은 이름이 이미 있어요.' : '실패: ' + j.error;
+    return;
+  }
+  const b = e.target.closest('button[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'edit') window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN) + '&edit=' + encodeURIComponent(b.dataset.id), '_blank');
+  if (a === 'copy') { const url = BASE + 'index.html?t=' + b.dataset.t; try { await navigator.clipboard.writeText(url); b.textContent = '복사됨'; } catch (er) { prompt('이 링크를 복사하세요', url); } }
+  if (a === 'regen') { b.disabled = true; b.textContent = '만드는 중…'; const j = await post({ action: 'regenPdf', id: b.dataset.id }); alert(j.ok ? 'PDF를 다시 만들었어요.' : '실패: ' + j.error); await load(); }
+  if (a === 'del' && confirm('이 보고서와 PDF를 지울까요? (척도 응답시트에 이미 더해진 줄은 남아요)')) { const j = await post({ action: 'deleteReport', id: b.dataset.id }); if (!j.ok) alert('실패: ' + j.error); VIEW = 'dash'; await load(); }
+  if (a === 'rmf' && confirm('이 진행자를 목록에서 지울까요? (쓴 보고서는 그대로 남아요)')) { const j = await post({ action: 'removeFacilitator', token: b.dataset.t }); if (!j.ok) alert('실패: ' + j.error); VIEW = 'fac'; await load(); }
+  if (a === 'rmp' && confirm('이 참여자를 명단에서 지울까요? (이미 쓴 보고서의 참석자 기록은 그대로예요)')) { const j = await post({ action: 'removeParticipant', id: b.dataset.id }); if (!j.ok) alert('실패: ' + j.error); VIEW = 'part'; await load(); }
+};
+load();
+</script>
+</body>
+</html>

@@ -48,6 +48,8 @@
   <input id="t-ilgyeongheom" placeholder="일경험 시트 메뉴 [일경험 관리 → 관리자 대시보드 링크 보기]의 t= 뒤 값">
   <label for="t-group">집단상담 보고서 토큰 <span style="font-weight:400">(선택 — 넣으면 탭이 생겨요)</span></label>
   <input id="t-group" placeholder="집단상담 관리자 토큰(시트 메뉴에서 정한 값)">
+  <label for="t-withme">자조모임(나와함께) 토큰 <span style="font-weight:400">(선택 — 넣으면 탭이 생겨요)</span></label>
+  <input id="t-withme" placeholder="위드미 관리자 토큰(시트 메뉴에서 정한 값)">
   <button id="saveBtn">저장하고 열기</button>
   <button id="cancelBtn" style="display:none;background:transparent;color:var(--muted);box-shadow:none;">취소</button>
 </div>
@@ -76,7 +78,8 @@
     // 2026-11-24: 사업별 활동상황판 자동점검 요약(마음살피기 토큰으로 읽어요)
     board: { label: '활동상황판', path: 'board.html', tokenOf: 'maeum' },
     // 2026-12-09: 집단상담 보고서(사업별 PDF 저장). 토큰을 아직 안 넣은 브라우저에서도 기존 탭은 그대로 열리게 optional
-    group: { label: '집단상담 보고서', path: 'groupcounseling/admin.html', optional: true }
+    group: { label: '집단상담 보고서', path: 'groupcounseling/admin.html', optional: true },
+    withme: { label: '자조모임(나와함께)', path: 'withme/admin.html', optional: true }
   };
   var keys = Object.keys(CONF);
   var tokenKeys = keys.filter(function (k) { return !CONF[k].tokenOf; }); // 토큰 입력칸이 있는 탭만(바로가기 탭 제외)
@@ -176,8 +179,9 @@
   }
 
   var MAEUM_URL = 'https://script.google.com/macros/s/AKfycbzOUjsXCYytuhh8kJXmVxfor49VkKj4Nhj3Ri8bbFmfqF4duVmuR2dofbyj_V8Y7BYb-Q/exec';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function showBizList(list) {
-    document.getElementById('bizItems').innerHTML = list.map(function (b) { return '<li>' + b.replace(/[&<>"]/g, '') + '</li>'; }).join('');
+    document.getElementById('bizItems').innerHTML = list.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('');
   }
   function openBiz() {
     var box = document.getElementById('bizBox');
