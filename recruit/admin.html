@@ -71,7 +71,7 @@ const assignText = p => (p.assignments || []).map(a => a.biz + "(" + a.role + ")
 fetch(MAEUM_URL + "?action=bizList").then(r => r.json()).then(j => { if (j.ok && j.list.length) { BIZ_ALL = j.list; renderBizFilter(); } }).catch(() => {});
 
 // 2026-11-23: 시트에 저장되는 값(코치/활동가)은 그대로 두고 화면에서만 정식 명칭으로 보여줘요
-const ROLE_NAME = { "코치": "일경험 코치", "활동가": "동행활동가", "상담사": "집단상담 상담사" };
+const ROLE_NAME = { "코치": "일경험 코치", "활동가": "동행활동가", "상담사": "집단상담 상담사", "진행자": "위드미 진행자" };
 const roleNames = rs => rs.map(r => ROLE_NAME[r] || r).join(", ");
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
@@ -151,10 +151,10 @@ function renderDashboard() {
     Object.keys(DATA.byStatus).map(s => '<div class="card"><b>' + DATA.byStatus[s] + '</b><span>' + esc(s) + '</span></div>').join("") +
     '</div>';
   // 대시보드: 지금 처리할 신청(역할 등록 대기·이수확인 대기)만 짧게 보여줘요. 전체 표는 [신청자 관리]에 있어요.
-  const todo = DATA.applicants.filter(p => p.showReject && (p.showCoach || p.showActivist || p.showCounselor || p.needsTraining || p.status === "검토 대기" || p.status === "검토대기"));
+  const todo = DATA.applicants.filter(p => p.showReject && (p.showCoach || p.showActivist || p.showCounselor || p.showFacilitator || p.needsTraining || p.status === "검토 대기" || p.status === "검토대기"));
   const todoH = '<h2>지금 처리할 일 (' + todo.length + '명)</h2>' + (todo.length ? '<table><tr><th>이름</th><th>희망역할</th><th>처리상태</th><th>할 일</th></tr>' +
     todo.map(p => '<tr><td><a href="#" class="rowLink" data-row="' + p.rowIndex + '">' + esc(p.name) + '</a></td><td>' + esc(roleNames(p.roles)) + '</td><td>' + esc(p.status) + '</td><td>' +
-      esc([(p.showCoach || p.showActivist || p.showCounselor) && "역할 등록", p.needsTraining && "이수확인·서류 링크"].filter(Boolean).join(", ") || "검토") + '</td></tr>').join("") + '</table>' : '<p class="m">지금 처리할 신청이 없어요.</p>');
+      esc([(p.showCoach || p.showActivist || p.showCounselor || p.showFacilitator) && "역할 등록", p.needsTraining && "이수확인·서류 링크"].filter(Boolean).join(", ") || "검토") + '</td></tr>').join("") + '</table>' : '<p class="m">지금 처리할 신청이 없어요.</p>');
   const allH = '<h2>신청자 (' + DATA.applicants.length + '명)</h2>' + ('<table><tr><th>이름</th><th>지역</th><th>희망역할</th><th>처리상태</th><th>담당사업</th><th>서류</th><th>접수일</th><th></th></tr>' +
     DATA.applicants.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.sido) + ' ' + esc(p.sigungu) + '</td><td>' + esc(roleNames(p.roles)) + '</td><td>' + esc(p.status) + '</td><td>' + esc(assignText(p) || "—") + '</td><td>' + docStatusHtml(p) + '</td><td>' + esc(p.appliedAt) + '</td>' +
       '<td><button class="act rowDel" data-row="' + p.rowIndex + '" style="background:#B3261E;color:#fff;padding:4px 10px;font-size:12px">🗑 삭제</button></td></tr>').join("") +
@@ -209,13 +209,14 @@ function renderDetail(p) {
   // 2026-11-23: 이수·서류 상태를 항상 보여줘요(예전엔 이수확인 전이면 서류 상태가 안 보여서, 이미 "기존 서류 인정"된 사람인지 알 수 없었음)
   if (p.done.length && p.showReject) h += '<p class="m">양성교육: ' + (p.trainedAt ? "이수확인 " + esc(p.trainedAt) : "이수확인 전") +
     ' · 서류: ' + (p.docSubmittedAt ? (p.docsAcknowledged ? "기존 서류 인정 " : "업로드 제출 ") + esc(p.docSubmittedAt) : "미제출") + '</p>';
-  const isComplete = p.showReject && !p.showCoach && !p.showActivist && !p.showCounselor && !p.needsTraining && p.docSubmittedAt;
+  const isComplete = p.showReject && !p.showCoach && !p.showActivist && !p.showCounselor && !p.showFacilitator && !p.needsTraining && p.docSubmittedAt;
   if (isComplete) h += '<p class="m" style="color:#2C6765;font-weight:700">✅ 등록 완료 — 희망한 역할 등록, 양성교육 이수확인, 서류 제출까지 모두 끝났어요.</p>';
   h += '<div class="btns">' +
     (p.showCoach ? '<button class="act coach" id="btnCoach">일경험 코치로 등록</button>' : '') +
     (p.showActivist ? '<button class="act activist" id="btnActivist">동행활동가로 등록</button>' : '') +
     (p.showCoach && p.showActivist ? '<button class="act activist" id="btnBoth">동행활동가+일경험 코치 둘 다 등록</button>' : '') +
     (p.showCounselor ? '<button class="act coach" id="btnCounselor">집단상담 상담사로 등록</button>' : '') +
+    (p.showFacilitator ? '<button class="act coach" id="btnFacilitator">위드미 진행자로 등록</button>' : '') +
     (p.showReject ? '<button class="act rej" id="btnReject">반려</button>' : '') +
     (p.needsTraining ? '<button class="act coach" id="btnTrain">' + (p.docSubmittedAt ? '이수확인(서류는 이미 제출·인정됨)' : '이수확인 · 서류 업로드 링크 발급') + '</button>' : '') +
     (p.canAcknowledgeDocs ? '<button class="act rej" id="btnAck">기존 서류 제출 인정(재업로드 생략)</button>' : '') +
@@ -231,6 +232,7 @@ function renderDetail(p) {
   if (p.showCoach) document.getElementById("btnCoach").addEventListener("click", e => act(p.rowIndex, "adminApproveCoach", e.target, "일경험 코치 등록"));
   if (p.showActivist) document.getElementById("btnActivist").addEventListener("click", e => act(p.rowIndex, "adminApproveActivist", e.target, "동행활동가 등록"));
   if (p.showCoach && p.showActivist) document.getElementById("btnBoth").addEventListener("click", e => act(p.rowIndex, "adminApproveBoth", e.target, "동행활동가+일경험 코치 등록"));
+  if (p.showFacilitator) document.getElementById("btnFacilitator").addEventListener("click", e => act(p.rowIndex, "adminApproveFacilitator", e.target, "위드미 진행자 등록"));
   if (p.showCounselor) document.getElementById("btnCounselor").addEventListener("click", e => act(p.rowIndex, "adminApproveCounselor", e.target, "집단상담 상담사 등록"));
   if (p.showReject) document.getElementById("btnReject").addEventListener("click", e => act(p.rowIndex, "adminReject", e.target, "반려"));
   if (p.needsTraining) document.getElementById("btnTrain").addEventListener("click", e => trainBtn(p.rowIndex, e.target));
