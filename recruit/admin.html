@@ -59,7 +59,7 @@ const TOKEN = params.get("t") || "";
 let DATA = null, activeRow = null;
 // 2026-11-24: 담당사업(3-2) — 사업 목록은 마음살피기 [사업목록](허브 [사업 관리])을 따라가요
 const MAEUM_URL = "https://script.google.com/macros/s/AKfycbzOUjsXCYytuhh8kJXmVxfor49VkKj4Nhj3Ri8bbFmfqF4duVmuR2dofbyj_V8Y7BYb-Q/exec";
-const ASSIGN_ROLES = ["동행활동가", "동행코치", "일경험 코치"];
+const ASSIGN_ROLES = ["동행활동가", "동행코치", "일경험 코치", "집단상담 상담사"];
 let BIZ_ALL = ["도봉구", "용인시", "미래내일일경험", "갭이어"];
 function renderBizFilter() {
   const sel = document.getElementById("bizFilter"), cur = sel.value;

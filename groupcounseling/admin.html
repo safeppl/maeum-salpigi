@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>집단상담 보고서 관리</title>
+<style>
+  :root { --teal:#2C6765; --orange:#D68B47; --bg:#EDF1EC; --surface:#fff; --text:#1E2A2B; --muted:#5A6968; --border:#D2DAD3; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px 26px; font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:var(--text); }
+  h2 { font-size:16px; margin:22px 0 10px; } h2:first-child { margin-top:0; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  select, input { font:inherit; font-size:13px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:#fff; }
+  button { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:0; border-radius:8px; background:var(--teal); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--teal); border:1px solid var(--teal); } button.warn { background:#fff; color:#C0392B; border:1px solid #C0392B; }
+  .cards { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; min-width:110px; } .card b { display:block; font-size:21px; } .card span { font-size:12px; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
+  td, th { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:13px; } th { background:var(--bg); color:var(--teal); font-size:11.5px; }
+  .grp { background:#F6F8F5; font-weight:700; color:var(--teal); }
+  a { color:var(--teal); } .m { font-size:12px; color:var(--muted); } .msg { padding:40px; text-align:center; color:var(--muted); }
+  #addBox { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+</style>
+</head>
+<body>
+<div id="root"><div class="msg">불러오는 중…</div></div>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzarAC04HCv7-ZzVOU5v-PE-Vq00LIFx1L_6O-gqdtJL2q4NQ-SLi_fgGWxVOQEENo8mg/exec';
+const BASE = location.href.replace(/admin\.html.*$/, '');
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+let D = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const post = body => fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ adminToken: TOKEN }, body)) }).then(r => r.json());
+
+async function load() {
+  let j;
+  for (let i = 0; i < 3; i++) { try { j = await (await fetch(API_URL + '?action=adminOverview&token=' + encodeURIComponent(TOKEN))).json(); break; } catch (e) { await new Promise(r => setTimeout(r, 800)); } }
+  if (!j) { $('root').innerHTML = '<div class="msg">서버에 연결하지 못했어요. 새로고침해 주세요.</div>'; return; }
+  if (!j.ok) { $('root').innerHTML = '<div class="msg">토큰이 맞지 않아요(' + esc(j.error) + ').</div>'; return; }
+  D = j; render();
+}
+function render() {
+  const fb = $('fBiz') ? $('fBiz').value : '', fc = $('fCo') ? $('fCo').value : '';
+  const reps = D.reports.filter(r => (!fb || r.biz === fb) && (!fc || r.counselor === fc));
+  const bizs = Array.from(new Set(D.reports.map(r => r.biz))), cos = Array.from(new Set(D.reports.map(r => r.counselor)));
+  const byBiz = {}; D.reports.forEach(r => { byBiz[r.biz] = (byBiz[r.biz] || 0) + 1; });
+  let h = '<h2>집단상담 보고서</h2><div class="cards"><div class="card"><b>' + D.reports.length + '</b><span>전체 보고서</span></div>' +
+    Object.keys(byBiz).map(k => '<div class="card"><b>' + byBiz[k] + '</b><span>' + esc(k) + '</span></div>').join('') + '</div>' +
+    '<div class="bar"><select id="fBiz"><option value="">전체 사업</option>' + bizs.map(b => '<option' + (b === fb ? ' selected' : '') + '>' + esc(b) + '</option>').join('') + '</select>' +
+    '<select id="fCo"><option value="">전체 상담사</option>' + cos.map(c => '<option' + (c === fc ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
+    '<button id="newBtn">+ 보고서 직접(수기) 작성</button><button class="ghost" id="refresh">새로고침</button></div>';
+  // 사업 > 상담사 > 조 > 회차 순으로 쌓아서 보여줘요
+  const sorted = reps.slice().sort((a, b) => (a.biz + a.counselor).localeCompare(b.biz + b.counselor, 'ko') || (+a.group || 0) - (+b.group || 0) || (+a.round) - (+b.round));
+  h += '<table><tr><th>상담일</th><th>회차</th><th>인원</th><th>척도 평균</th><th>작성</th><th>PDF</th><th></th></tr>';
+  let last = '';
+  sorted.forEach(r => {
+    const key = r.biz + '|' + r.counselor + '|' + r.group;
+    if (key !== last) { h += '<tr><td colspan="7" class="grp">' + esc(r.biz) + ' · ' + esc(r.counselor) + (r.group ? ' · ' + esc(r.group) + '조' : '') + '</td></tr>'; last = key; }
+    h += '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.count) + '명</td><td>' + (r.scale == null ? '-' : r.scale) + '</td>' +
+      '<td class="m">' + esc(r.mode) + ' ' + esc(r.saved) + (r.edited ? '<br>수정 ' + esc(r.edited) : '') + '</td>' +
+      '<td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">PDF 열기</a>' : '<span class="m">없음</span>') + '</td>' +
+      '<td><button class="ghost" data-act="edit" data-id="' + esc(r.id) + '">수정</button> <button class="ghost" data-act="regen" data-id="' + esc(r.id) + '">PDF 다시</button> <button class="warn" data-act="del" data-id="' + esc(r.id) + '">삭제</button></td></tr>';
+  });
+  if (!sorted.length) h += '<tr><td colspan="7" class="m">아직 보고서가 없어요.</td></tr>';
+  h += '</table>';
+  h += '<h2>상담사 관리</h2><p class="m" style="margin:0 0 8px">상담사에게는 아래 링크를 보내 주세요(본인 전용 링크). 활동가 신청서에서 "집단상담 상담사" 역할로 등록하면 여기에도 자동으로 나타나요.</p>' +
+    '<table><tr><th>이름</th><th>사업</th><th>조</th><th>연락처</th><th>작성 링크</th><th></th></tr>' +
+    D.counselors.map(c => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.biz) + '</td><td>' + esc(c.group) + '</td><td>' + esc(c.phone) + '</td><td><button class="ghost" data-act="copy" data-t="' + esc(c.token) + '">링크 복사</button></td><td><button class="warn" data-act="rm" data-t="' + esc(c.token) + '">삭제</button></td></tr>').join('') +
+    (D.counselors.length ? '' : '<tr><td colspan="6" class="m">등록된 상담사가 없어요.</td></tr>') + '</table>' +
+    '<div id="addBox"><input id="cName" placeholder="이름" size="8"><input id="cPhone" placeholder="연락처" size="12"><input id="cBiz" placeholder="사업 (예: ESG, 용인)" size="16"><input id="cGroup" placeholder="조 (ESG만, 예: 1,4,11)" size="14"><button id="addC">상담사 추가</button><span class="m" id="addMsg"></span></div>';
+  $('root').innerHTML = h;
+  $('fBiz').onchange = render; $('fCo').onchange = render; $('refresh').onclick = load;
+  $('newBtn').onclick = () => window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN), '_blank');
+  $('addC').onclick = async () => {
+    const name = $('cName').value.trim(); if (!name) { $('addMsg').textContent = '이름을 적어 주세요.'; return; }
+    const j = await post({ action: 'addCounselor', name: name, phone: $('cPhone').value, biz: $('cBiz').value, group: $('cGroup').value });
+    $('addMsg').textContent = j.ok ? (j.existed ? '같은 이름이 있어 사업·조를 합쳤어요.' : '추가했어요.') : '실패: ' + j.error; if (j.ok) load();
+  };
+  $('root').onclick = async e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a === 'edit') window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN) + '&edit=' + encodeURIComponent(b.dataset.id), '_blank');
+    if (a === 'copy') { const url = BASE + 'index.html?t=' + b.dataset.t; try { await navigator.clipboard.writeText(url); b.textContent = '복사됨'; } catch (er) { prompt('이 링크를 복사하세요', url); } }
+    if (a === 'regen') { b.disabled = true; b.textContent = '만드는 중…'; const j = await post({ action: 'regenPdf', id: b.dataset.id }); alert(j.ok ? 'PDF를 다시 만들었어요.' : '실패: ' + j.error); load(); }
+    if (a === 'del' && confirm('이 보고서와 PDF를 지울까요? (척도 응답시트에 이미 더해진 줄은 남아요)')) { const j = await post({ action: 'deleteReport', id: b.dataset.id }); if (!j.ok) alert('실패: ' + j.error); load(); }
+    if (a === 'rm' && confirm('이 상담사를 목록에서 지울까요? (쓴 보고서는 그대로 남아요)')) { const j = await post({ action: 'removeCounselor', token: b.dataset.t }); if (!j.ok) alert('실패: ' + j.error); load(); }
+  };
+}
+load();
+</script>
+</body>
+</html>

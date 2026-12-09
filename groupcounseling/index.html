@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>집단상담 보고서</title>
+<style>
+  :root { --teal:#2C6765; --orange:#D68B47; --bg:#EDF1EC; --text:#1E2A2B; --muted:#5A6968; --border:#D2DAD3; }
+  * { box-sizing: border-box; }
+  body { font-family: "Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:var(--text); margin:0; padding:16px; max-width:760px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-top:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  select, input, textarea { width:100%; font:inherit; font-size:15px; padding:10px; border:1px solid var(--border); border-radius:8px; margin-top:4px; background:#fff; }
+  textarea { min-height:110px; line-height:1.5; }
+  label { display:block; margin-top:14px; font-weight:600; font-size:14px; }
+  label.req::after { content:' *'; color:#C0392B; font-weight:700; }
+  .invalid { border:2px solid #C0392B !important; border-radius:8px; background:#FDF1EF; }
+  .row2 { display:flex; gap:8px; } .row2 > * { flex:1; }
+  button { width:100%; margin-top:16px; background:var(--teal); color:#fff; font-size:16px; font-weight:700; padding:14px; border:0; border-radius:10px; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  button.sub { width:auto; margin:0; padding:6px 12px; font-size:13px; background:#fff; color:var(--teal); border:1px solid var(--teal); }
+  .sc { margin-top:10px; padding:8px; background:var(--bg); border-radius:8px; }
+  .sc p { margin:0 0 6px; font-size:13.5px; }
+  .sc .opts { display:flex; gap:6px; } .sc .opts button { flex:1; margin:0; padding:8px 2px; font-size:12.5px; font-weight:500; background:#fff; color:var(--text); border:1px solid var(--border); }
+  .sc .opts button.sel { background:var(--orange); color:#fff; border-color:var(--orange); }
+  .thumbs { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .thumbs img { height:70px; border-radius:6px; border:1px solid var(--border); }
+  .rep { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--bg); font-size:13.5px; }
+  .rep a { color:var(--teal); }
+  #msg.err { color:#C0392B; } #msg.ok { color:var(--teal); font-weight:700; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<h1>집단상담 보고서</h1>
+<p class="muted" id="who">불러오는 중…</p>
+
+<div class="card" id="myCard" style="display:none">
+  <b style="font-size:14px">내가 쓴 보고서</b>
+  <div id="myList" class="muted">아직 없어요.</div>
+</div>
+
+<form class="card" id="f" style="display:none" onsubmit="return false">
+  <b id="formTitle" style="font-size:15px">새 보고서 작성</b>
+
+  <label class="req">사업</label>
+  <select id="biz"></select>
+  <input id="bizOther" class="hide" placeholder="사업 이름을 직접 적어 주세요 (예: 노원구)" maxlength="30">
+
+  <div id="counselorRow" class="hide"><label class="req">상담사 이름</label><input id="counselor" maxlength="30" placeholder="상담사 이름"></div>
+  <div id="groupRow" class="hide"><label class="req">조 (ESG)</label><input id="group" inputmode="numeric" maxlength="3" placeholder="숫자만 (예: 3)"></div>
+
+  <div class="row2">
+    <div><label class="req">회차</label><select id="round"></select></div>
+    <div><label class="req">상담일</label><input type="date" id="date"></div>
+  </div>
+  <div class="row2">
+    <div><label class="req">시작 시간</label><input type="time" id="start"></div>
+    <div><label class="req">종료 시간</label><input type="time" id="end"></div>
+  </div>
+
+  <label class="req">참여자 <span class="muted" style="font-weight:400">— 쉼표(,)로 구분. ESG는 실명, 용인은 닉네임</span></label>
+  <input id="participants" placeholder="예: 김경수, 조부현, 손보민">
+  <p class="muted" id="count" style="margin:2px 0 0"></p>
+
+  <label class="req">프로그램 내용 <button type="button" class="sub" id="tplBtn" style="margin-left:6px">ESG 표준 문구 넣기</button></label>
+  <p class="muted" style="margin:2px 0 0">개조식으로 간결하게, 참여자의 실제 표현과 사실 중심으로 적어 주세요(해석 최소화).</p>
+  <textarea id="content" style="min-height:150px" placeholder="- 인사 및 근황나눔&#10;- ..."></textarea>
+
+  <div id="photoRow" class="hide">
+    <label>집단상담 사진 <span class="muted" style="font-weight:400">— 최대 6장</span></label>
+    <input type="file" id="photos" accept="image/*" multiple>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <label class="req">집단 내 역동</label><textarea id="dynamics" placeholder="- ..."></textarea>
+  <label class="req">평가</label><textarea id="evaluation" placeholder="- ..."></textarea>
+  <label class="req">다음 회차 계획</label><textarea id="nextPlan" placeholder="- ..."></textarea>
+  <label>특이 사항 <span class="muted" style="font-weight:400">— 없으면 비워 두세요</span></label><textarea id="special" style="min-height:70px"></textarea>
+
+  <div id="scaleBox" class="hide">
+    <label class="req">참여도 척도 <span class="muted" style="font-weight:400">— 기존 구글폼 대신 여기서 입력하면 응답시트에 자동으로 더해져요</span></label>
+    <div id="scaleItems"></div>
+  </div>
+
+  <label class="req" style="margin-top:18px">상담사 서명 <button type="button" class="sub" id="signClear">지우기</button></label>
+  <canvas id="signPad" style="width:100%;height:150px;border:1px dashed #999;border-radius:8px;background:#fff;touch-action:none;margin-top:4px"></canvas>
+  <p class="muted hide" id="signKeep">이미 저장된 서명이 있어요. 바꾸려면 새로 서명하세요(그대로 두면 기존 서명 유지).</p>
+
+  <p id="msg" class="muted"></p>
+  <button type="button" id="submitBtn">제출하고 PDF 저장</button>
+</form>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbzarAC04HCv7-ZzVOU5v-PE-Vq00LIFx1L_6O-gqdtJL2q4NQ-SLi_fgGWxVOQEENo8mg/exec';
+const P = new URLSearchParams(location.search);
+const TOKEN = P.get('t') || '', ADMIN = P.get('a') || '', EDIT_ID = P.get('edit') || '';
+const SCALE_Q = ['진행자가 제안한 활동/과제에 자발적으로 참여했는가?', '활동 중 딴짓, 이탈 등 주의 분산 행동 없이 집중했는가?', '타인의 발언이나 활동에 긍정적인 비언어적 반응(웃음, 끄덕임 등)을 보였는가?', '타인 또는 진행자와 눈 맞춤을 시도하고 유지했는가?', '자신의 생각이나 감정을 자발적으로 이야기했는가?', '타인에게 먼저 말을 걸거나, 질문을 하거나, 도움을 주는 등 관계를 시도했는가?', '자신에게 필요한 도움이나 욕구를 표현했는가?', '집단에 대한 편안함이나 소속감을 표현했는가?', '자신의 변화나 성취를 인식하고 이야기했는가?', '향후 시도해 보고 싶은 행동이나 계획을 구체적으로 이야기했는가?', '다음 회기 참여 의지 또는 기대감을 표현했는가?'];
+const LEVELS = ['매우아니다', '아니다', '그렇다', '매우그렇다'];
+// ESG 표준 프로그램(집단상담 프로그램 보고서 양식 정리.pdf)
+const ESG_TPL = {
+  1: '- 프로그램 및 진행자 소개\n- 집단상담 운영방식 및 규칙 안내\n- 닉네임 만들기와 의미 나누기\n- 척도질문 및 현재 상태 확인\n- 상담기간 동안 지키고 싶은 약속 나누기\n- 참여자 소감 나누기',
+  2: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 감정카드 선택하기\n- 감정을 선택한 이유와 관련된 상황 나누기\n- 감정 뒤에 있는 욕구 알아차리기\n- 참여자 소감 나누기\n- 한 주간 실천과제 안내',
+  3: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 욕구카드 탐색하기\n- 현재 가장 필요한 욕구 세 가지 선택하기\n- 욕구가 충족된 모습을 상상하고 표현하기\n- 나를 위한 10분 자기돌봄 계획 세우기\n- 참여자 소감 나누기',
+  4: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 힘든 상황에서도 괜찮았던 순간 찾기\n- 강점카드를 활용한 나의 강점 탐색\n- 나를 지켜온 힘과 강점의 의미 나누기\n- 자신과 집단원에게 응원 한마디 전하기\n- 참여자 소감 나누기',
+  5: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 기적질문 안내 및 원하는 변화 상상하기\n- 변화된 아침의 모습을 오감으로 표현하기\n- 변화의 구체적인 단서 찾기\n- 이번 주 실천할 Small Step 정하기\n- 참여자 소감 나누기',
+  6: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 현재보다 1점 높아진 모습 구체화하기\n- 실현 가능한 작은 목표 정하기\n- 목표를 더 작고 구체적인 행동으로 조정하기\n- 언제·어디서·어떻게 실천할지 계획하기\n- 참여자 소감 나누기',
+  7: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 일경험 및 일터에서 있었던 일 나누기\n- 일터에서 좋았던 작은 순간 탐색하기\n- 일터에서 해보고 싶은 작은 요청 정하기\n- 일터에서 지키고 싶은 나의 태도 또는 주권 선언하기\n- 참여자 소감 나누기',
+  8: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 나의 인적·물적 지지자원 탐색하기\n- 안전기지 지도 작성하기\n- 도움 요청에 대한 생각과 경험 나누기\n- 비폭력대화 방식으로 도움 요청 문장 연습하기\n- 안부를 전할 대상과 방법 정하기\n- 참여자 소감 나누기',
+  9: '- 인사 및 근황나눔(척도질문 및 한 주간의 상태 점검)\n- 일상과 일터에서 경험한 스트레스 상황 나누기\n- 자신을 편안하게 하는 감각과 신체 신호 탐색하기\n- 일터에서 사용할 수 있는 작은 안정행동 정하기\n- 상사나 동료에게 도움을 요청하는 역할연습 진행하기\n- 종결 회기 안내 및 참여자 소감 나누기',
+  10: '- 인사 및 근황나눔 마지막 척도질문 실시 및 1회기와 비교하기\n- 1~10회기 주요 활동과 변화 돌아보기\n- 자신의 감정·욕구·강점·실천 경험 통합하기\n- 나에게 주는 상장 작성하기\n- 상장 낭독 및 집단원의 격려 나누기\n- 상담 이후 지키고 싶은 작은 약속 정하기\n- 활용 가능한 지지망과 자원 확인하기\n- 종결 소감 나누기'
+};
+const $ = id => document.getElementById(id);
+let INFO = null, scale = new Array(11).fill(0), newPhotos = [], editing = null, signed = false;
+
+function api(body) { return fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: TOKEN, adminToken: ADMIN }, body)) }).then(r => r.json()); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+async function init() {
+  if (!TOKEN && !ADMIN) { $('who').textContent = '주소에 토큰이 없어요. 받으신 링크로 다시 들어와 주세요.'; return; }
+  let j; try { j = await api({ action: 'myInfo' }); } catch (e) { $('who').textContent = '서버에 연결하지 못했어요. 잠시 뒤 다시 열어 주세요.'; return; }
+  if (!j.ok) { $('who').textContent = '링크를 확인할 수 없어요. 관리자에게 새 링크를 요청해 주세요.'; return; }
+  INFO = j;
+  $('who').textContent = j.admin ? '관리자 수기 작성 모드 — 상담사 이름을 직접 적을 수 있어요.' : j.name + ' 상담사님, 안녕하세요.';
+  $('f').style.display = 'block';
+  const sel = $('biz');
+  j.bizList.concat(['기타(직접 입력)']).forEach(b => { const o = document.createElement('option'); o.value = b; o.textContent = b; sel.appendChild(o); });
+  if (j.myBiz.length && j.bizList.indexOf(j.myBiz[0]) >= 0) sel.value = j.myBiz[0];
+  for (let i = 1; i <= 10; i++) { const o = document.createElement('option'); o.value = i; o.textContent = i + '회차'; $('round').appendChild(o); }
+  $('counselorRow').classList.toggle('hide', !j.admin);
+  $('scaleItems').innerHTML = SCALE_Q.map((q, i) => '<div class="sc" data-i="' + i + '"><p>' + (i + 1) + '. ' + esc(q) + '</p><div class="opts">' +
+    LEVELS.map((l, k) => '<button type="button" data-v="' + (k + 1) + '">' + l + '</button>').join('') + '</div></div>').join('');
+  $('scaleItems').onclick = e => { const b = e.target.closest('button'); if (!b) return; const box = b.closest('.sc'); scale[box.dataset.i] = +b.dataset.v;
+    box.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); box.classList.remove('invalid'); };
+  sel.onchange = bizChanged; bizChanged();
+  $('participants').oninput = countNames; $('group').oninput = suggestRound; $('round').onchange = suggestDate;
+  $('tplBtn').onclick = () => { const t = ESG_TPL[$('round').value]; if (t && ($('content').value.trim() === '' || confirm('이미 적은 내용이 있어요. 표준 문구로 바꿀까요?'))) $('content').value = t; };
+  $('photos').onchange = addPhotos; $('submitBtn').onclick = submit;
+  initSign(); renderMine();
+  if (EDIT_ID) loadEdit(EDIT_ID);
+  else { $('date').value = new Date().toISOString().slice(0, 10); suggestRound(); }
+}
+function bizName() { return $('biz').value === '기타(직접 입력)' ? $('bizOther').value.trim() : $('biz').value; }
+function bizChanged() {
+  const other = $('biz').value === '기타(직접 입력)', c = INFO.bizConf[$('biz').value] || {};
+  $('bizOther').classList.toggle('hide', !other);
+  $('groupRow').classList.toggle('hide', !c.group); $('photoRow').classList.toggle('hide', !(c.photo || other));
+  $('tplBtn').classList.toggle('hide', $('biz').value !== 'ESG');
+  $('scaleBox').classList.remove('hide'); // ESG·용인은 필수, 그 외 사업은 선택
+  if (!editing) suggestRound();
+}
+function suggestRound() { // 같은 사업(+조)에서 내가 마지막으로 낸 회차 + 1
+  if (editing) return;
+  const b = $('biz').value, g = $('group').value.trim();
+  const last = INFO.reports.filter(r => r.biz === b && (!INFO.bizConf[b] || !INFO.bizConf[b].group || String(r.group) === g)).map(r => +r.round).filter(Boolean);
+  $('round').value = Math.min(10, (last.length ? Math.max.apply(null, last) : 0) + 1);
+}
+function suggestDate() {}
+function countNames() { const n = $('participants').value.split(/[,，、\n]+/).map(s => s.trim()).filter(Boolean).length; $('count').textContent = n ? '총 ' + n + '명' : ''; }
+
+function renderMine() {
+  const list = INFO.reports; if (!list.length) return;
+  $('myCard').style.display = 'block';
+  $('myList').innerHTML = list.slice(0, 30).map(r => '<div class="rep"><span>' + esc(r.biz) + (r.group ? ' ' + esc(r.group) + '조' : '') + ' ' + esc(r.round) + '회차 · ' + esc(r.date) +
+    (INFO.admin ? ' · ' + esc(r.counselor) : '') + '</span><span>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">PDF</a> · ' : '') +
+    '<a href="?' + (TOKEN ? 't=' + encodeURIComponent(TOKEN) : 'a=' + encodeURIComponent(ADMIN)) + '&edit=' + encodeURIComponent(r.id) + '">수정</a></span></div>').join('');
+}
+async function loadEdit(id) {
+  const j = await api({ action: 'getReport', id: id });
+  if (!j.ok) { $('msg').className = 'err'; $('msg').textContent = '보고서를 불러오지 못했어요(' + j.error + ').'; return; }
+  const r = j.report; editing = r;
+  $('formTitle').textContent = '보고서 수정 — ' + r.biz + (r.group ? ' ' + r.group + '조' : '') + ' ' + r.round + '회차';
+  if (INFO.bizList.indexOf(r.biz) >= 0) $('biz').value = r.biz; else { $('biz').value = '기타(직접 입력)'; $('bizOther').value = r.biz; }
+  bizChanged(); $('biz').disabled = true; $('bizOther').disabled = true;
+  $('counselor').value = r.counselor; $('group').value = r.group; $('round').value = r.round; $('date').value = r.date;
+  $('start').value = r.start; $('end').value = r.end; $('participants').value = r.participants; countNames();
+  $('content').value = r.content; $('dynamics').value = r.dynamics; $('evaluation').value = r.evaluation; $('nextPlan').value = r.nextPlan; $('special').value = r.special;
+  scale = r.scale.length === 11 ? r.scale.slice() : new Array(11).fill(0);
+  document.querySelectorAll('#scaleItems .sc').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === scale[box.dataset.i])));
+  $('signKeep').classList.remove('hide'); $('submitBtn').textContent = '수정 저장하고 PDF 다시 만들기';
+}
+
+function resize(file) {
+  return new Promise(res => { const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => {
+    const s = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.8)); }; img.src = fr.result; }; fr.readAsDataURL(file); });
+}
+async function addPhotos() {
+  for (const f of Array.from($('photos').files)) { if (newPhotos.length >= 6) break; newPhotos.push(await resize(f)); }
+  $('photos').value = ''; $('thumbs').innerHTML = newPhotos.map(d => '<img src="' + d + '">').join('');
+}
+
+// 서명 패드
+const pad = $('signPad');
+function resetSign() { const r = window.devicePixelRatio || 1; pad.width = Math.round(pad.clientWidth * r); pad.height = Math.round(pad.clientHeight * r);
+  const c = pad.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, pad.width, pad.height); c.lineWidth = 2.5 * r; c.lineCap = 'round'; c.strokeStyle = '#111'; signed = false; }
+function initSign() {
+  resetSign(); let drawing = false;
+  const pos = e => { const b = pad.getBoundingClientRect(), r = pad.width / b.width; return [(e.clientX - b.left) * r, (e.clientY - b.top) * r]; };
+  pad.addEventListener('pointerdown', e => { if (!signed) resetSign(); drawing = true; pad.setPointerCapture(e.pointerId); const c = pad.getContext('2d'); c.beginPath(); c.moveTo(...pos(e)); });
+  pad.addEventListener('pointermove', e => { if (!drawing) return; const c = pad.getContext('2d'); c.lineTo(...pos(e)); c.stroke(); signed = true; });
+  ['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, () => { drawing = false; }));
+  $('signClear').onclick = resetSign;
+}
+
+function mark(el, bad) { el.classList.toggle('invalid', bad); return bad; }
+async function submit() {
+  const msg = $('msg'); msg.className = 'muted'; msg.textContent = '';
+  const biz = bizName(), isScale = ($('biz').value === 'ESG' || $('biz').value === '용인');
+  const bad = [mark($('bizOther'), $('biz').value === '기타(직접 입력)' && !biz), mark($('counselor'), INFO.admin && !$('counselor').value.trim()),
+    mark($('group'), !!(INFO.bizConf[$('biz').value] || {}).group && !$('group').value.trim()), mark($('date'), !$('date').value), mark($('start'), !$('start').value), mark($('end'), !$('end').value),
+    mark($('participants'), !$('participants').value.trim()), mark($('content'), !$('content').value.trim()), mark($('dynamics'), !$('dynamics').value.trim()),
+    mark($('evaluation'), !$('evaluation').value.trim()), mark($('nextPlan'), !$('nextPlan').value.trim())];
+  if (isScale) document.querySelectorAll('#scaleItems .sc').forEach(b => { if (mark(b, !scale[b.dataset.i])) bad.push(true); });
+  if (bad.some(Boolean)) { msg.className = 'err'; msg.textContent = '빨간 칸을 채워 주세요.'; document.querySelector('.invalid').scrollIntoView({ block: 'center' }); return; }
+  if (!signed && !editing) { msg.className = 'err'; msg.textContent = '서명을 해 주세요.'; return; }
+  $('submitBtn').disabled = true; msg.textContent = '저장하고 PDF를 만드는 중이에요(10~30초)…';
+  const form = { biz: biz, counselor: $('counselor').value.trim(), group: $('group').value.trim(), round: $('round').value, date: $('date').value, start: $('start').value, end: $('end').value,
+    participants: $('participants').value, content: $('content').value, dynamics: $('dynamics').value, evaluation: $('evaluation').value, nextPlan: $('nextPlan').value,
+    special: $('special').value, scale: scale.every(Boolean) ? scale : [], newPhotos: newPhotos, sign: signed ? pad.toDataURL('image/jpeg', 0.8) : '', editId: editing ? editing.id : '' };
+  let j; try { j = await api({ action: 'submit', form: form }); } catch (e) { j = { ok: false, error: '서버 연결 실패' }; }
+  $('submitBtn').disabled = false;
+  if (j.ok) {
+    msg.className = 'ok'; msg.innerHTML = '제출했어요.' + (j.pdf ? ' <a href="' + esc(j.pdf) + '" target="_blank">PDF 열기</a>' : '') + (j.warn && j.warn.length ? '<br><span class="err">⚠ ' + esc(j.warn.join(' / ')) + ' — 관리자에게 알려 주세요.</span>' : '');
+    setTimeout(() => { location.href = location.pathname + '?' + (TOKEN ? 't=' + encodeURIComponent(TOKEN) : 'a=' + encodeURIComponent(ADMIN)); }, j.warn && j.warn.length ? 6000 : 2500);
+  } else {
+    msg.className = 'err';
+    msg.textContent = j.error === 'duplicate' ? '같은 사업·조·회차 보고서가 이미 있어요. 위 "내가 쓴 보고서"에서 수정해 주세요.'
+      : j.error === 'missing_scale' ? '참여도 척도 11문항을 모두 선택해 주세요.' : j.error === 'busy' ? '다른 제출을 처리 중이에요. 잠시 뒤 다시 눌러 주세요.' : '제출하지 못했어요: ' + j.error;
+  }
+}
+init();
+</script>
+</body>
+</html>
