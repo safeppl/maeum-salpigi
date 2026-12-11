@@ -9,20 +9,21 @@
   :root { --muted: #666; --line: #ddd; --on: #1b5e20; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font-family: 'Noto Sans KR', sans-serif; color: #222; background: #fff; }
+  body { display: flex; flex-direction: column; } /* 폰에서 헤더가 두 줄이 돼도 아래 화면이 잘리지 않게 */
   header { padding: 10px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   header b { margin-right: auto; }
   button { font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fafafa; cursor: pointer; }
   button.on { background: var(--on); color: #fff; border-color: var(--on); }
   #setup { max-width: 560px; margin: 32px auto; padding: 0 16px; }
-  #근태 { height: calc(100% - 52px); }
+  #근태 { flex: 1; min-height: 0; }
   #근태 .확인 { margin: 0; padding: 4px 16px; }
-  #식대 { height: calc(100% - 52px); }
+  #식대 { flex: 1; min-height: 0; }
   #식대 .확인 { margin: 0; padding: 4px 16px; }
   #식대화면 { width: 100%; height: calc(100% - 28px); border: 0; }
   #근태화면 { width: 100%; height: calc(100% - 28px); border: 0; }
   #setup input { width: 100%; font: inherit; padding: 8px; margin: 6px 0 12px; }
   .확인 { color: var(--muted); font-size: 14px; }
-  #frame { width: 100%; height: calc(100% - 52px); border: 0; display: none; }
+  #frame { width: 100%; flex: 1; min-height: 0; border: 0; display: none; }
   .큰버튼 { display: inline-block; margin-top: 12px; padding: 12px 20px; background: var(--on); color: #fff; border-radius: 8px; text-decoration: none; }
 </style>
 </head>
