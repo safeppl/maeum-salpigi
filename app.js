@@ -192,8 +192,8 @@
 
   // ── 신청서 ──
   const isDobong = a => a.sido === "서울특별시" && a.sigungu === "도봉구";
-  // 개인정보 처리방침 "자세히 보기" 주소: 서버가 사업을 정하는 규칙과 같게(미래내일·갭이어 선택 우선, 아니면 거주 시군구). 해당 없으면 전체 방침.
-  const privacyUrl = a => { const b = a.specialBiz === "future" ? "future" : a.specialBiz === "gapyear" ? "gapyear" : a.sigungu === "도봉구" ? "dobong" : a.sigungu === "용인시" ? "yongin" : a.sigungu === "은평구" ? "eunpyeong" : ""; return "privacy.html?svc=maeum" + (b ? "&biz=" + b : "") + "#biz-table"; };
+  // 개인정보 처리방침 "자세히 보기" 주소: 서버가 사업을 정하는 규칙과 같게(미래내일·갭이어 선택 우선, 아니면 거주 시군구)로 사업을 정하고, 그 사업을 운영하는 기관의 방침으로 연결해요(도봉·은평·갭이어=더유스, 용인·미래내일=안전한사람들). 사업을 모르면 방침 목록.
+  const privacyUrl = a => { const b = a.specialBiz === "future" ? "future" : a.specialBiz === "gapyear" ? "gapyear" : a.sigungu === "도봉구" ? "dobong" : a.sigungu === "용인시" ? "yongin" : a.sigungu === "은평구" ? "eunpyeong" : ""; return b ? (b === "yongin" || b === "future" ? "privacy-safe.html" : "privacy-theyouth.html") + "?svc=maeum&biz=" + b + "#biz-table" : "privacy.html"; };
   function eligibility() {
     const a = S.apply, y = parseInt(a.year, 10);
     if (!a.sigungu || !(y > 1900 && y <= YEAR)) return null;
