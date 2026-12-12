@@ -40,7 +40,7 @@
       (g === "edu" ? '<select class="rs" style="grid-column:1 / span 3"><option value="">비고 선택</option><option>졸업</option><option>수료</option><option>기타</option></select><input class="ro" placeholder="기타 사유를 적어주세요" style="grid-column:1 / span 3;display:none">'
                    : '<input class="rn" placeholder="발급처" style="grid-column:1 / span 3">') + '</div>';
   const group = (g, label) => '<div class="field"><label>' + label + '</label><div id="rows-' + g + '">' + rowHtml(g) + '</div><button type="button" class="btn" data-add="' + g + '" style="margin-top:6px">+ 줄 추가</button></div>';
-  const box = 'style="max-height:220px;overflow:auto;border:1px solid #ccc;border-radius:8px;padding:10px;font-size:13px;line-height:1.6;background:#fafafa;margin-top:6px"';
+  const box = 'style="max-height:220px;overflow:auto;border:1px solid #ccc;border-radius:8px;padding:10px;font-size:13px;line-height:1.6;background:#fafafa;color:#241508;margin-top:6px"';
 
   function bizDocs(k) {
     const F = S.forms[k], po = F.portrait.map(e).join("<br>");
