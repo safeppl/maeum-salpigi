@@ -171,7 +171,7 @@
   const SITE_NAME = MODE === "post" ? "나의 마음 다시 살피기" : "나의 마음살피기";
   document.title = SITE_NAME;
   const brand = () => `<div class="brand"><b>안전한더유스</b><span>${SITE_NAME}</span></div>`;
-  const footer = () => `<footer class="foot"><span>궁금한 점이 있으면 언제든 연락하세요.</span>${CONTACT_HTML}</footer>`;
+  const footer = () => `<footer class="foot"><span>궁금한 점이 있으면 언제든 연락하세요.</span>${CONTACT_HTML}<a class="privacy-note" href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></footer>`;
   const guideCard = () => `<div class="guide"><h3>관리자가 확인 후 활동을 안내해 드릴게요</h3><p>언제든 문의주세요.</p>${CONTACT_HTML}</div>`;
   function windowArt() {
     return `<svg viewBox="0 0 132 104" aria-hidden="true">
@@ -249,7 +249,7 @@
         <div class="choices">${radio("route", [["family", "가족·지인"], ["org", "관계기관"], ["gov", "지자체"], ["host", "주관기관"], ["sns", "인터넷·SNS"], ["poster", "홍보물"], ["etc", "그 밖에"]])}</div>
         ${etc("route", "어떻게 알게 되었는지 적어주세요")}${er("routeEtc", "어떻게 알게 되었는지 적어주세요.")}</fieldset>
       <label class="consent"><input type="checkbox" id="agree" name="agree" ${a.agree ? "checked" : ""}>
-        <span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 성별, 태어난 해, 사는 곳, 연락처를 대상자 검토와 서비스 제공에만 쓰고, 사업 종료 후 파기해요.</span></span></label>
+        <span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 성별, 태어난 해, 사는 곳, 연락처를 대상자 검토와 서비스 제공에만 쓰고, 사업 종료 후 파기해요. <a href="privacy.html#maeum" target="_blank" rel="noopener">자세히 보기</a></span></span></label>
       ${er("agree", "신청하려면 개인정보 수집·이용 동의가 필요해요.")}
       <label class="consent"><input type="checkbox" id="research" name="research" ${a.research ? "checked" : ""}>
         <span><b>[필수] 검사 결과 활용 동의</b><br><span class="muted">지금의 마음 살펴보기와 활동 후 다시 살펴보기 결과를 대상자 검토와 서비스 효과 분석에 써요. 분석할 때는 이름과 연락처를 지워요.</span></span></label>

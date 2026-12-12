@@ -23,7 +23,7 @@
   function contacts() {
     return '<div class="contacts">' + CONTACTS.map(([n, p, t, addr]) =>
       '<a class="contact-line" href="tel:' + t + '"><span>' + n + '</span><b>' + p + '</b></a>' + (addr ? '<p class="contact-addr">' + addr + '</p>' : "")
-    ).join("") + '<p class="privacy-note">제출한 서류는 활동가·코치 관리 목적으로만 쓰고, 안전하게 보관해요.</p></div>';
+    ).join("") + '<p class="privacy-note">제출한 서류는 활동가·코치 관리 목적으로만 쓰고, 안전하게 보관해요.</p><a class="privacy-note" href="../privacy.html#recruit" target="_blank" rel="noopener">개인정보 처리방침</a></div>';
   }
 
   function invalidScreen() {
@@ -49,7 +49,7 @@
       "<br>" + F.duties.map(t => "&nbsp;&nbsp;&nbsp;- " + e(t)).join("<br>") + "<br>" + F.pledgeAfter.map((t, i) => (i + 5) + ". " + e(t)).join("<br>") + "<br>" + (F.pledgeAfter.length + 5) + ". " + e(F.pledgeClosing);
     return '<div class="bizDocs" data-k="' + e(k) + '" style="' + (S.bizs.indexOf(k) >= 0 ? "" : "display:none;") + 'border-left:4px solid #2a6;padding-left:10px;margin-top:14px"><h4 style="margin:0 0 6px">' + e(F.label) + ' 서류</h4>' +
       '<div class="field"><label>개인정보 수집 및 이용 동의서</label><div ' + box + '>' + e(F.privacyIntro) + '<br><br>&lt; 개인 정보의 수집 및 이용&gt;<br>' + F.privacyBox.map(e).join("<br>") + '<br><br>또한, 본인이 서명하거나 날인한 동의서의 복사본은 본 사업에 필요한 다양한 자료 수집의 편의를 위해서 원본과 동일하게 유효하다는 것을 인정합니다.</div>' +
-        '<label style="display:block;margin-top:6px"><input type="checkbox" class="ag-privacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다</label></div>' +
+        '<label style="display:block;margin-top:6px"><input type="checkbox" class="ag-privacy"> 위 내용을 읽었고 개인정보 수집·이용에 동의합니다 <a href="../privacy.html#recruit" target="_blank" rel="noopener">처리방침</a></label></div>' +
       '<div class="field"><label>초상권 활용 동의서</label><div ' + box + '>' + po + '</div>' +
         '<label style="margin-right:14px"><input type="radio" name="portrait-' + e(k) + '" value="동의"> 동의</label><label><input type="radio" name="portrait-' + e(k) + '" value="미동의"> 미동의</label></div>' +
       '<div class="field"><label>활동가 서약서</label><div ' + box + '>' + pl + '</div>' +

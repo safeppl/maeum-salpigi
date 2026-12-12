@@ -30,7 +30,7 @@
   }
 
   function contacts() {
-    return '<div class="contacts">' + CONTACTS.map(c => '<a class="contact-line" href="' + c[2] + '"><span>' + c[0] + '</span><b>' + c[1] + '</b></a>').join("") + "</div>";
+    return '<div class="contacts">' + CONTACTS.map(c => '<a class="contact-line" href="' + c[2] + '"><span>' + c[0] + '</span><b>' + c[1] + '</b></a>').join("") + '<a class="privacy-note" href="../privacy.html#ilgyeongheom" target="_blank" rel="noopener">개인정보 처리방침</a></div>';
   }
 
   function noTokenScreen() {
@@ -287,7 +287,7 @@
       '<div class="field"><label>연락처</label><input id="c-phone" inputmode="tel" value="' + e(f.phone) + '"></div>' +
       '<div class="field"><label>은행</label><input id="c-bank" placeholder="예: 국민은행" value="' + e(f.bank) + '"></div>' +
       '<div class="field"><label>계좌번호 (본인 명의)</label><input id="c-acct" inputmode="numeric" placeholder="숫자만" value="' + e(f.account) + '"></div>' +
-      ['서약 및 확인 사항(1~2)을 읽고 성실히 참여할 것을 서약합니다. (필수)', '개인정보 수집·이용(3)에 동의합니다. (필수)', '개인정보 제3자 제공(4)에 동의합니다. (필수)'].map((t, i) =>
+      ['서약 및 확인 사항(1~2)을 읽고 성실히 참여할 것을 서약합니다. (필수)', '개인정보 수집·이용(3)에 동의합니다. (필수) <a href="../privacy.html#ilgyeongheom" target="_blank" rel="noopener">자세히 보기</a>', '개인정보 제3자 제공(4)에 동의합니다. (필수) <a href="../privacy.html#ilgyeongheom" target="_blank" rel="noopener">자세히 보기</a>'].map((t, i) =>
         '<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="c-ag' + i + '" style="width:auto;margin-top:4px"' + (f["ag" + i] ? " checked" : "") + '> <span>' + t + '</span></label>').join("") +
       '<p class="list-note">손가락으로 아래 칸에 서명해 주세요 <button type="button" id="c-clr" style="width:auto;padding:2px 10px;margin-left:6px">지우기</button></p>' +
       '<canvas id="c-pad" style="width:100%;height:170px;border:2px dashed #888;border-radius:10px;background:#fff;touch-action:none"></canvas>' +

@@ -39,7 +39,7 @@
   function contacts() {
     return '<div class="contacts">' + CONTACTS.map(([n, p, t, addr]) =>
       '<a class="contact-line" href="tel:' + t + '"><span>' + n + '</span><b>' + p + '</b></a>' + (addr ? '<p class="contact-addr">' + addr + '</p>' : "")
-    ).join("") + '<p class="privacy-note">수집한 개인정보는 신청 검토·연락 목적으로만 쓰고, 모집 종료 후 파기해요.</p></div>';
+    ).join("") + '<p class="privacy-note">수집한 개인정보는 신청 검토·연락 목적으로만 쓰고, 모집 종료 후 파기해요.</p><a class="privacy-note" href="../privacy.html#recruit" target="_blank" rel="noopener">개인정보 처리방침</a></div>';
   }
 
   function sigunguOptions() {
@@ -65,7 +65,7 @@
       [["활동가", "동행활동가 (미래내일일경험: 동행코치)"], ["코치", "일경험 코치"], ["상담사", "집단상담 상담사 (상담사 자격이 있는 분)"]].map(([v, label]) => '<label><input type="checkbox" class="f-role" value="' + v + '">' + label + '</label>').join("") + '</div></div>' +
       '<div class="field"><label>활동 경력<span class="hint">(진로코칭2년, 청소년 봉사 3년, 사회복지사3년 등으로 표기, 없으면 없음)</span></label><textarea id="f-exp" placeholder="관련 활동이나 경력이 있다면 적어주세요"></textarea></div>' +
       '<div class="field"><label>참여 동기</label><textarea id="f-motive" placeholder="지원 동기를 적어주세요"></textarea></div>' +
-      '<label class="consent"><input type="checkbox" id="f-agree"><span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 연락처, 거주지역, 성별, 태어난 해, 소속을 신청서 검토와 연락 목적으로만 쓰고, 모집 종료 후 파기해요.</span></span></label>' +
+      '<label class="consent"><input type="checkbox" id="f-agree"><span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 연락처, 거주지역, 성별, 태어난 해, 소속을 신청서 검토와 연락 목적으로만 쓰고, 모집 종료 후 파기해요. <a href="../privacy.html#recruit" target="_blank" rel="noopener">자세히 보기</a></span></span></label>' +
       (S.err ? '<p class="err">' + e(S.err) + '</p>' : '') +
       '<button class="btn btn-primary btn-block" id="f-submit" ' + (S.sending ? "disabled" : "") + '>' + (S.sending ? "보내는 중…" : "신청하기") + '</button>' +
       '</div>' + contacts();
