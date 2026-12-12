@@ -192,6 +192,8 @@
 
   // ── 신청서 ──
   const isDobong = a => a.sido === "서울특별시" && a.sigungu === "도봉구";
+  // 개인정보 처리방침 "자세히 보기" 주소: 서버가 사업을 정하는 규칙과 같게(미래내일·갭이어 선택 우선, 아니면 거주 시군구). 해당 없으면 전체 방침.
+  const privacyUrl = a => { const b = a.specialBiz === "future" ? "future" : a.specialBiz === "gapyear" ? "gapyear" : a.sigungu === "도봉구" ? "dobong" : a.sigungu === "용인시" ? "yongin" : a.sigungu === "은평구" ? "eunpyeong" : ""; return "privacy.html?svc=maeum" + (b ? "&biz=" + b : "") + "#biz-table"; };
   function eligibility() {
     const a = S.apply, y = parseInt(a.year, 10);
     if (!a.sigungu || !(y > 1900 && y <= YEAR)) return null;
@@ -249,7 +251,7 @@
         <div class="choices">${radio("route", [["family", "가족·지인"], ["org", "관계기관"], ["gov", "지자체"], ["host", "주관기관"], ["sns", "인터넷·SNS"], ["poster", "홍보물"], ["etc", "그 밖에"]])}</div>
         ${etc("route", "어떻게 알게 되었는지 적어주세요")}${er("routeEtc", "어떻게 알게 되었는지 적어주세요.")}</fieldset>
       <label class="consent"><input type="checkbox" id="agree" name="agree" ${a.agree ? "checked" : ""}>
-        <span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 성별, 태어난 해, 사는 곳, 연락처를 대상자 검토와 서비스 제공에만 쓰고, 사업 종료 후 파기해요. <a href="privacy.html#maeum" target="_blank" rel="noopener">자세히 보기</a></span></span></label>
+        <span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 성별, 태어난 해, 사는 곳, 연락처를 대상자 검토와 서비스 제공에만 쓰고, 사업 종료 후 파기해요. <a id="privacy-link" href="${privacyUrl(a)}" target="_blank" rel="noopener">자세히 보기</a></span></span></label>
       ${er("agree", "신청하려면 개인정보 수집·이용 동의가 필요해요.")}
       <label class="consent"><input type="checkbox" id="research" name="research" ${a.research ? "checked" : ""}>
         <span><b>[필수] 검사 결과 활용 동의</b><br><span class="muted">지금의 마음 살펴보기와 활동 후 다시 살펴보기 결과를 대상자 검토와 서비스 효과 분석에 써요. 분석할 때는 이름과 연락처를 지워요.</span></span></label>
@@ -654,7 +656,7 @@
         f.querySelector("#wantChoices").innerHTML = wantChoicesHtml(a);
       }
       if (["contact", "house", "route"].includes(t.name)) { const w = f.querySelector("#" + t.name + "-etc-wrap"); w.hidden = t.value !== "etc"; if (t.value === "etc") w.querySelector("input").focus(); }
-      if (["sido", "sigungu", "year", "specialBiz"].includes(t.name)) { const el = eligibility(); f.querySelector("#elig").innerHTML = el ? eligHtml(el) : ""; }
+      if (["sido", "sigungu", "year", "specialBiz"].includes(t.name)) { const el = eligibility(); f.querySelector("#elig").innerHTML = el ? eligHtml(el) : ""; const pl = f.querySelector("#privacy-link"); if (pl) pl.href = privacyUrl(a); }
     } else if (f.id === "sat-form") {
       const M = S.satMeta;
       if (t.name === "satStage") {

@@ -18,6 +18,10 @@
   ul, ol { padding-left: 20px; }
   .lead { color: var(--muted); }
   .blank { background: #FFF1B8; color: #5A4300; padding: 0 4px; border-radius: 4px; font-weight: 600; } /* 채워 넣을 자리 */
+  #biz-banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
+  #biz-banner a { color: var(--accent); font-weight: 600; }
+  tr.hit td, tr.hit th { background: var(--accent-soft) !important; font-weight: 600; }
+  tr.dim { opacity: .45; }
   nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 18px; box-shadow: var(--shadow-card); }
   nav.toc ol { margin: 6px 0 0; columns: 2; column-gap: 24px; }
   nav.toc a { color: var(--accent); text-decoration: none; }
@@ -35,6 +39,8 @@
 <main>
   <h1>개인정보 처리방침</h1>
   <p class="lead">사회적협동조합 안전한사람들과 사람을 세우는 사람들 더유스(이하 “기관”)은 「개인정보 보호법」 등 관련 법령을 지키며, 정보주체의 개인정보와 권리를 보호하기 위해 이 처리방침을 정해 공개합니다. 이 방침은 기관이 운영하는 <b>나의 마음살피기, 자기주도형 일경험, 활동가(코치) 신청·서류 제출, 동행활동 보고, 집단상담 보고, 자조모임(위드미)</b> 화면에 적용됩니다.</p>
+
+  <div id="biz-banner" hidden></div>
 
   <nav class="toc" aria-label="목차">
     <b>목차</b>
@@ -56,15 +62,15 @@
 
   <h2 id="s1">1. 처리하는 개인정보 항목과 목적</h2>
   <p>기관은 아래 목적에 필요한 최소한의 개인정보만 정보주체의 동의를 받아 처리합니다.</p>
-  <h3>사업별 개인정보처리자</h3>
+  <h3 id="biz-table">사업별 개인정보처리자</h3>
   <div class="scroll"><table class="tbl">
     <tr><th>사업</th><th>개인정보처리자</th></tr>
-    <tr><td>도봉구 사회적 고립·은둔 청년 지원 사업</td><td>사람을 세우는 사람들 더유스</td></tr>
-    <tr><td>용인시 사회적 고립청년 지원사업</td><td>사회적협동조합 안전한사람들</td></tr>
-    <tr><td>미래내일 일경험 ESG지원형</td><td>사회적협동조합 안전한사람들</td></tr>
-    <tr><td>갭이어 (더유스 운영)</td><td>사람을 세우는 사람들 더유스</td></tr>
-    <tr><td>갭이어 (안전한사람들 운영)</td><td>사회적협동조합 안전한사람들</td></tr>
-    <tr><td>은평구 사업 (2026년 종료, 2027년 운영 미정)</td><td>사람을 세우는 사람들 더유스. 종료된 사업의 개인정보는 제2항의 보유 기간이 지나면 파기합니다.</td></tr>
+    <tr data-biz="dobong"><td>도봉구 사회적 고립·은둔 청년 지원 사업</td><td>사람을 세우는 사람들 더유스</td></tr>
+    <tr data-biz="yongin"><td>용인시 사회적 고립청년 지원사업</td><td>사회적협동조합 안전한사람들</td></tr>
+    <tr data-biz="future"><td>미래내일 일경험 ESG지원형</td><td>사회적협동조합 안전한사람들</td></tr>
+    <tr data-biz="gapyear"><td>갭이어 (더유스 운영)</td><td>사람을 세우는 사람들 더유스</td></tr>
+    <tr data-biz="gapyear-sas"><td>갭이어 (안전한사람들 운영)</td><td>사회적협동조합 안전한사람들</td></tr>
+    <tr data-biz="eunpyeong"><td>은평구 사업</td><td>사람을 세우는 사람들 더유스</td></tr>
   </table></div>
   <h3>서비스별 처리 항목과 목적</h3>
   <div class="scroll"><table class="tbl">
@@ -102,11 +108,11 @@
   <p>기관은 정보주체의 동의가 있거나 법령에 근거가 있는 경우에만 개인정보를 제3자에게 제공합니다.</p>
   <div class="scroll"><table class="tbl">
     <tr><th>사업</th><th>받는 곳</th><th>제공 항목</th></tr>
-    <tr><td>도봉구</td><td>도봉구, 사람을 세우는 사람들 더유스</td><td>서비스 대상자: 성명, 생년월일, 성별, 참여 기록 등<br>일경험 참여자(보상금): 성명, 생년월일, 참여 기록, 보상금 지급 내역<br>활동가: 성명, 소속, 직위, 주소, 연락처, 이메일</td></tr>
-    <tr><td>용인시</td><td>용인시, 사회적협동조합 안전한사람들</td><td>서비스 대상자: 성명, 생년월일, 성별, 참여 기록 등<br>일경험 참여자(보상금): 성명, 생년월일, 참여 기록, 보상금 지급 내역<br>활동가: 성명, 고유식별정보, 소속, 직위, 주소, 연락처, 이메일</td></tr>
-    <tr><td>미래내일 일경험 ESG지원형</td><td>고용노동부, 대한상공회의소, 사회적협동조합 안전한사람들</td><td>활동가: 성명, 소속, 직위, 주소, 연락처, 이메일<br>참여자: 성명, 생년월일, 성별, 참여 기록 등</td></tr>
-    <tr><td>갭이어</td><td>지자체 미정(사업 확정 후 기재)</td><td>미정(사업 확정 후 기재)</td></tr>
-    <tr><td>은평구 (종료)</td><td>은평구, 사람을 세우는 사람들 더유스</td><td>서비스 대상자: 성명, 생년월일, 성별, 참여 기록 등<br>활동가: 성명, 소속, 직위, 주소, 연락처, 이메일</td></tr>
+    <tr data-biz="dobong"><td>도봉구</td><td>도봉구, 사람을 세우는 사람들 더유스</td><td>서비스 대상자: 성명, 생년월일, 성별, 참여 기록 등<br>일경험 참여자(보상금): 성명, 생년월일, 참여 기록, 보상금 지급 내역<br>활동가: 성명, 소속, 직위, 주소, 연락처, 이메일</td></tr>
+    <tr data-biz="yongin"><td>용인시</td><td>용인시, 사회적협동조합 안전한사람들</td><td>서비스 대상자: 성명, 생년월일, 성별, 참여 기록 등<br>일경험 참여자(보상금): 성명, 생년월일, 참여 기록, 보상금 지급 내역<br>활동가: 성명, 고유식별정보, 소속, 직위, 주소, 연락처, 이메일</td></tr>
+    <tr data-biz="future"><td>미래내일 일경험 ESG지원형</td><td>고용노동부, 대한상공회의소, 사회적협동조합 안전한사람들</td><td>활동가: 성명, 소속, 직위, 주소, 연락처, 이메일<br>참여자: 성명, 생년월일, 성별, 참여 기록 등</td></tr>
+    <tr data-biz="gapyear gapyear-sas"><td>갭이어</td><td>지자체 미정(사업 확정 후 기재)</td><td>미정(사업 확정 후 기재)</td></tr>
+    <tr data-biz="eunpyeong"><td>은평구</td><td>은평구, 사람을 세우는 사람들 더유스</td><td>서비스 대상자: 성명, 생년월일, 성별, 참여 기록 등<br>활동가: 성명, 소속, 직위, 주소, 연락처, 이메일</td></tr>
   </table></div>
   <div class="scroll"><table class="tbl">
     <tr><th>이용 목적</th><td>보조금 정산, 중복 수혜 확인, 활동 정보 제공 및 활동비 지급</td></tr>
@@ -189,5 +195,32 @@
 
   <a class="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← 이전 화면으로</a>
 </main>
+<script>
+// 주소에 ?biz=사업코드 가 붙어 오면 그 사업 줄을 강조하고 나머지는 흐리게 보여줘요(내용은 숨기지 않아요). ?svc=서비스 는 해당 서비스 줄을 강조해요.
+(function () {
+  var q = new URLSearchParams(location.search), biz = q.get('biz'), svc = q.get('svc');
+  var B = {
+    dobong: ['도봉구 사회적 고립·은둔 청년 지원 사업', '사람을 세우는 사람들 더유스'],
+    yongin: ['용인시 사회적 고립청년 지원사업', '사회적협동조합 안전한사람들'],
+    future: ['미래내일 일경험 ESG지원형', '사회적협동조합 안전한사람들'],
+    gapyear: ['갭이어', '사람을 세우는 사람들 더유스'],
+    eunpyeong: ['은평구 사업', '사람을 세우는 사람들 더유스']
+  };
+  if (biz && Object.prototype.hasOwnProperty.call(B, biz)) {
+    [].forEach.call(document.querySelectorAll('tr[data-biz]'), function (r) {
+      r.classList.add(r.getAttribute('data-biz').split(' ').indexOf(biz) >= 0 ? 'hit' : 'dim');
+    });
+    var el = document.getElementById('biz-banner');
+    el.appendChild(document.createTextNode('선택하신 사업: '));
+    var b1 = document.createElement('b'); b1.textContent = B[biz][0]; el.appendChild(b1);
+    el.appendChild(document.createTextNode(' · 개인정보처리자: '));
+    var b2 = document.createElement('b'); b2.textContent = B[biz][1]; el.appendChild(b2);
+    el.appendChild(document.createTextNode(' · 아래 표에서 해당 사업 줄이 강조돼요. '));
+    var a = document.createElement('a'); a.href = 'privacy.html'; a.textContent = '전체 사업 보기'; el.appendChild(a);
+    el.hidden = false;
+  }
+  if (['maeum', 'ilgyeongheom', 'recruit'].indexOf(svc) >= 0) { var r = document.getElementById(svc); if (r) r.classList.add('hit'); }
+})();
+</script>
 </body>
 </html>
