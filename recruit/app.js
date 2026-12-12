@@ -52,19 +52,19 @@
       '<div class="sec-intro"><p class="eyebrow">상시 접수</p><h2>함께해 주실 분을 찾아요</h2>' +
       '<p class="muted"><b>동행활동가</b>는 청년과 1:1로 동행하며 정서를 지원해요(미래내일일경험 사업에서는 <b>동행코치</b>로 불러요). <b>일경험 코치</b>는 도봉·용인 등 지역사업의 자기주도형 일경험 참여자를 멘토링하고 주 10시간 이상 활동을 인증해요. <b>집단상담 상담사</b>는 상담사 자격을 갖추고 집단상담 회기를 운영해요. 여러 역할을 함께 지원하셔도 돼요.</p></div>' +
       '<div class="form">' +
-      '<div class="field"><label>이름</label><input type="text" id="f-name"></div>' +
-      '<div class="field"><label>연락처</label><input type="tel" id="f-phone" placeholder="010-0000-0000"></div>' +
-      '<div class="field"><label>거주 시도</label><select id="f-sido"><option value="">선택</option>' +
+      '<div class="field"><label for="f-name">이름</label><input type="text" id="f-name"></div>' +
+      '<div class="field"><label for="f-phone">연락처</label><input type="tel" id="f-phone" placeholder="010-0000-0000"></div>' +
+      '<div class="field"><label for="f-sido">거주 시도</label><select id="f-sido"><option value="">선택</option>' +
       Object.keys(REGIONS).map(s => '<option value="' + e(s) + '"' + (s === S.sido ? " selected" : "") + ">" + e(s) + "</option>").join("") + '</select></div>' +
-      '<div class="field"><label>거주 시군구</label><select id="f-sigungu">' + sigunguOptions() + '</select></div>' +
-      '<div class="field"><label>성별</label><div class="choices">' +
+      '<div class="field"><label for="f-sigungu">거주 시군구</label><select id="f-sigungu">' + sigunguOptions() + '</select></div>' +
+      '<div class="field" role="group" aria-labelledby="lbl-sex"><span id="lbl-sex" style="font-weight:600;font-size:15px">성별</span><div class="choices">' +
       ["남", "여"].map(v => '<label><input type="radio" name="f-sex" value="' + v + '">' + v + '</label>').join("") + '</div></div>' +
-      '<div class="field"><label>태어난 해</label><input type="number" id="f-year" inputmode="numeric" placeholder="예: 1998" min="1900" max="2100"></div>' +
-      '<div class="field"><label>소속 <span class="hint">(학교·직장·단체 등, 없으면 없음)</span></label><input type="text" id="f-org"></div>' +
-      '<div class="field"><label>희망 역할 <span class="hint">(중복 선택 가능)</span></label><div class="choices">' +
+      '<div class="field"><label for="f-year">태어난 해</label><input type="number" id="f-year" inputmode="numeric" placeholder="예: 1998" min="1900" max="2100"></div>' +
+      '<div class="field"><label for="f-org">소속 <span class="hint">(학교·직장·단체 등, 없으면 없음)</span></label><input type="text" id="f-org"></div>' +
+      '<div class="field" role="group" aria-labelledby="lbl-role"><span id="lbl-role" style="font-weight:600;font-size:15px">희망 역할 <span class="hint">(중복 선택 가능)</span></span><div class="choices">' +
       [["활동가", "동행활동가 (미래내일일경험: 동행코치)"], ["코치", "일경험 코치"], ["상담사", "집단상담 상담사 (상담사 자격이 있는 분)"]].map(([v, label]) => '<label><input type="checkbox" class="f-role" value="' + v + '">' + label + '</label>').join("") + '</div></div>' +
-      '<div class="field"><label>활동 경력<span class="hint">(진로코칭2년, 청소년 봉사 3년, 사회복지사3년 등으로 표기, 없으면 없음)</span></label><textarea id="f-exp" placeholder="관련 활동이나 경력이 있다면 적어주세요"></textarea></div>' +
-      '<div class="field"><label>참여 동기</label><textarea id="f-motive" placeholder="지원 동기를 적어주세요"></textarea></div>' +
+      '<div class="field"><label for="f-exp">활동 경력<span class="hint">(진로코칭2년, 청소년 봉사 3년, 사회복지사3년 등으로 표기, 없으면 없음)</span></label><textarea id="f-exp" placeholder="관련 활동이나 경력이 있다면 적어주세요"></textarea></div>' +
+      '<div class="field"><label for="f-motive">참여 동기</label><textarea id="f-motive" placeholder="지원 동기를 적어주세요"></textarea></div>' +
       '<label class="consent"><input type="checkbox" id="f-agree"><span><b>[필수] 개인정보 수집·이용 동의</b><br><span class="muted">이름, 연락처, 거주지역, 성별, 태어난 해, 소속을 신청서 검토와 연락 목적으로만 쓰고, 모집 종료 후 파기해요. <a href="../privacy.html#recruit" target="_blank" rel="noopener">자세히 보기</a></span></span></label>' +
       (S.err ? '<p class="err">' + e(S.err) + '</p>' : '') +
       '<button class="btn btn-primary btn-block" id="f-submit" ' + (S.sending ? "disabled" : "") + '>' + (S.sending ? "보내는 중…" : "신청하기") + '</button>' +
