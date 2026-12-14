@@ -19,8 +19,9 @@
   body { font-family: "Apple SD Gothic Neo","Malgun Gothic",sans-serif; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
   header { padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--surface); flex: none; }
   header b { font-size: 15px; }
-  #tabs { display: none; align-items: center; gap: 6px; padding: 8px 16px 0; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
-  #tabs button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 8px 8px 0 0; border: 1px solid var(--line); border-bottom: none; background: var(--bg); color: var(--muted); cursor: pointer; }
+  /* 2026-12-14: 탭이 많아지면서 폰 화면에서 글자가 세로로 눌리던 문제 — 줄바꿈 대신 가로 스크롤로 */
+  #tabs { display: none; align-items: center; gap: 6px; padding: 8px 16px 0; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #tabs button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 8px 8px 0 0; border: 1px solid var(--line); border-bottom: none; background: var(--bg); color: var(--muted); cursor: pointer; white-space: nowrap; flex: none; }
   #tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
   #refreshBtn { margin-left: auto; } #refreshBtn ~ #resetBtn { margin-left: 0; }
   #resetBtn { margin-left: auto; background: transparent !important; border: none !important; color: var(--muted); font-size: 12px; font-weight: 400 !important; padding: 8px 4px !important; }
