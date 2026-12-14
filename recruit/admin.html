@@ -199,7 +199,7 @@ function renderDetail(p) {
   if (!p) return;
   let h = '<p class="m"><b>' + esc(p.name) + ' · ' + esc(p.phone) + '</b> · ' + esc(p.status) + '</p>';
   h += '<p class="m">' + esc(p.sido) + ' ' + esc(p.sigungu) + ' · ' + esc(/^\d{1,3}$/.test(String(p.age)) ? p.age + '세' : p.age) + ' ' + esc(p.sex) + ' · 소속: ' + esc(p.org || "—") + '</p>';
-  h += '<p class="m">희망역할: ' + esc(roleNames(p.roles)) + '</p>';
+  h += '<p class="m">희망역할: ' + p.roles.map(r => esc(ROLE_NAME[r] || r) + ' <button class="act rej removeRole" data-role="' + esc(r) + '" style="padding:1px 6px;font-size:11px">빼기</button>').join(", ") + '</p>';
   h += '<p class="m">활동경력: ' + esc(p.exp || "—") + '</p>';
   h += '<p class="m">참여동기: ' + esc(p.motive || "—") + '</p>';
   // 2026-11-24: 담당사업 — 사업마다 역할을 골라 여러 줄로 지정해요(예: 도봉구-일경험 코치, 미래내일일경험-동행코치)
@@ -245,6 +245,13 @@ function renderDetail(p) {
     const label = b.dataset.label;
     if (!confirm(p.name + "님의 '" + label + "' 처리를 취소할까요? (바깥 앱에 실제로 등록된 건 그쪽에서 따로 지워야 해요)")) return;
     act(p.rowIndex, "adminUnmarkRole", b, label + " 취소", { label: label });
+  }));
+  // 2026-12-14: 잘못 체크된 희망역할을 재신청 없이 빼줘요(이미 등록된 역할은 서버가 막고 안내함)
+  document.querySelectorAll(".removeRole").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    const role = b.dataset.role, label = ROLE_NAME[role] || role;
+    if (!confirm(p.name + "님의 희망역할에서 '" + label + "'를 뺄까요?")) return;
+    act(p.rowIndex, "adminRemoveRole", b, label + " 빼기", { role: role });
   }));
   // 한 역할로만 신청한 사람에게 다른 역할을 재신청 없이 추가하고 바로 등록해요(희망역할에도 기록됨)
   document.querySelectorAll(".addRole").forEach(b => b.addEventListener("click", e => {
