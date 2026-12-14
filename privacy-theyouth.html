@@ -21,7 +21,7 @@
   #biz-banner { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 14.5px; }
   #biz-banner a { color: var(--accent); font-weight: 600; }
   tr.hit td, tr.hit th { background: var(--accent-soft) !important; font-weight: 600; }
-  tr.dim { opacity: .45; }
+  tr.dim { display: none; }
   nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 18px; box-shadow: var(--shadow-card); }
   nav.toc ol { margin: 6px 0 0; columns: 2; column-gap: 24px; }
   nav.toc a { color: var(--accent); text-decoration: none; }
@@ -120,9 +120,7 @@
   <p>신청·보고 시스템은 사회적협동조합 안전한사람들과 함께 사용합니다. 각 기관은 자기 사업의 개인정보에 대해서만 개인정보처리자로서 책임을 집니다.</p>
   <div class="scroll"><table class="tbl">
     <tr><th>수탁자</th><th>위탁 업무</th></tr>
-    <tr><td>Google LLC (Google Workspace: 스프레드시트, 드라이브, Apps Script)</td><td>신청서·보고서 데이터 저장, 제출 서류 파일 보관, 문서(PDF) 생성</td></tr>
     <tr><td>사회적협동조합 안전한사람들</td><td>신청·보고 시스템의 구글 계정을 함께 사용하여, 이 방침이 적용되는 사업의 신청서·보고서 데이터가 사회적협동조합 안전한사람들의 구글 계정(스프레드시트·드라이브)에 보관됩니다.</td></tr>
-    <tr><td>(주)솔라피</td><td>안내 문자 발송</td></tr>
   </table></div>
 
   <h2 id="s5">5. 파기 절차와 방법</h2>
@@ -198,8 +196,8 @@
     var b1 = document.createElement('b'); b1.textContent = B[biz][0]; el.appendChild(b1);
     el.appendChild(document.createTextNode(' · 개인정보처리자: '));
     var b2 = document.createElement('b'); b2.textContent = B[biz][1]; el.appendChild(b2);
-    el.appendChild(document.createTextNode(' · 아래 표에서 해당 사업 줄이 강조돼요. '));
-    var a = document.createElement('a'); a.href = 'privacy.html'; a.textContent = '방침 목록'; el.appendChild(a);
+    el.appendChild(document.createTextNode(' · 아래 표에는 해당 사업만 보여요. '));
+    var a = document.createElement('a'); a.href = location.pathname; a.textContent = '전체 사업 보기'; el.appendChild(a);
     el.hidden = false;
   }
   if (['maeum', 'ilgyeongheom', 'recruit'].indexOf(svc) >= 0) { var r = document.getElementById(svc); if (r) r.classList.add('hit'); }
