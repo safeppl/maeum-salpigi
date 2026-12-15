@@ -31,6 +31,8 @@
   }
   .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 110px; }
+  .card.cardFilter { cursor: pointer; }
+  .card.cardFilter:hover, .card.cardFilter:active { background: var(--accent-soft, #D9EFEA); }
   .card b { display: block; font-size: 22px; } .card span { font-size: 12px; color: var(--muted); }
   h2 { font-size: 16px; margin: 26px 0 10px; } h2:first-child { margin-top: 0; }
   table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
@@ -155,19 +157,25 @@ function fold(title, body) { return '<details class="fold"><summary>' + title + 
 function renderDashboard() {
   activeRow = null; renderList();
   let h = '<div class="cards">' +
-    Object.keys(DATA.byStatus).map(s => '<div class="card"><b>' + DATA.byStatus[s] + '</b><span>' + esc(s) + '</span></div>').join("") +
+    Object.keys(DATA.byStatus).map(s => '<div class="card cardFilter" data-status="' + esc(s) + '"><b>' + DATA.byStatus[s] + '</b><span>' + esc(s) + '</span></div>').join("") +
     '</div>';
   // 대시보드: 지금 처리할 신청(역할 등록 대기·이수확인 대기)만 짧게 보여줘요. 전체 표는 [신청자 관리]에 있어요.
   const todo = DATA.applicants.filter(p => p.showReject && (p.showCoach || p.showActivist || p.showCounselor || p.showFacilitator || p.needsTraining || p.status === "검토 대기" || p.status === "검토대기"));
   const todoH = '<h2>지금 처리할 일 (' + todo.length + '명)</h2>' + (todo.length ? '<table><tr><th>이름</th><th>희망역할</th><th>처리상태</th><th>할 일</th></tr>' +
     todo.map(p => '<tr><td><a href="#" class="rowLink" data-row="' + p.rowIndex + '">' + esc(p.name) + '</a></td><td>' + esc(roleNames(p.roles)) + '</td><td>' + esc(p.status) + '</td><td>' +
       esc([(p.showCoach || p.showActivist || p.showCounselor || p.showFacilitator) && "역할 등록", p.needsTraining && "이수확인·서류 링크"].filter(Boolean).join(", ") || "검토") + '</td></tr>').join("") + '</table>' : '<p class="m">지금 처리할 신청이 없어요.</p>');
-  const allH = '<h2>신청자 (' + DATA.applicants.length + '명)</h2>' + ('<table><tr><th>이름</th><th>지역</th><th>희망역할</th><th>처리상태</th><th>담당사업</th><th>서류</th><th>접수일</th><th></th></tr>' +
-    DATA.applicants.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.sido) + ' ' + esc(p.sigungu) + '</td><td>' + esc(roleNames(p.roles)) + '</td><td>' + esc(p.status) + '</td><td>' + esc(assignText(p) || "—") + '</td><td>' + docStatusHtml(p) + '</td><td>' + esc(p.appliedAt) + '</td>' +
+  // 2026-12-15: 대시보드 네모 칸을 누르면 그 처리상태로 걸러서 신청자 관리로 넘어가요
+  const plist = activeStatusFilter === "전체" ? DATA.applicants : DATA.applicants.filter(p => p.status === activeStatusFilter);
+  const allH = '<h2>신청자 (' + plist.length + (activeStatusFilter === "전체" ? "명" : "명 · " + esc(activeStatusFilter) + ' <button id="clearStatusFilter" class="act rej" style="padding:2px 8px;font-size:12px;vertical-align:middle">전체보기</button>') + ')</h2>' +
+    ('<table><tr><th>이름</th><th>지역</th><th>희망역할</th><th>처리상태</th><th>담당사업</th><th>서류</th><th>접수일</th><th></th></tr>' +
+    plist.map(p => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.sido) + ' ' + esc(p.sigungu) + '</td><td>' + esc(roleNames(p.roles)) + '</td><td>' + esc(p.status) + '</td><td>' + esc(assignText(p) || "—") + '</td><td>' + docStatusHtml(p) + '</td><td>' + esc(p.appliedAt) + '</td>' +
       '<td><button class="act rowDel" data-row="' + p.rowIndex + '" style="background:#B3261E;color:#fff;padding:4px 10px;font-size:12px">🗑 삭제</button></td></tr>').join("") +
     '</table><div id="docPanel"></div>');
   document.getElementById("main").innerHTML = VIEW === "part" ? allH : h + todoH;
   markNav();
+  document.querySelectorAll(".cardFilter").forEach(el => el.addEventListener("click", () => { activeStatusFilter = el.dataset.status; VIEW = "part"; renderDashboard(); }));
+  const clearBtn = document.getElementById("clearStatusFilter");
+  if (clearBtn) clearBtn.addEventListener("click", () => { activeStatusFilter = "전체"; renderDashboard(); });
   document.querySelectorAll(".rowLink").forEach(a => a.addEventListener("click", e => { e.preventDefault(); activeRow = Number(a.dataset.row); renderList(); renderDetail(DATA.applicants.find(p => p.rowIndex === activeRow)); }));
   document.querySelectorAll(".docView").forEach(b => b.addEventListener("click", () => showDocs(DATA.applicants.find(p => p.rowIndex === Number(b.dataset.row)), document.getElementById("docPanel"), b)));
   document.querySelectorAll(".rowDel").forEach(b => b.addEventListener("click", () => deleteApplicant(DATA.applicants.find(p => p.rowIndex === Number(b.dataset.row)), b)));
@@ -314,6 +322,7 @@ function deleteApplicant(p, btn) {
 }
 
 let VIEW = "dash";
+let activeStatusFilter = "전체";
 function markNav() { document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === VIEW && activeRow === null)); }
 document.getElementById("nav").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if (!b) return; VIEW = b.dataset.v; activeRow = null; renderDashboard(); document.getElementById("main").scrollTop = 0; });
 document.getElementById("bizFilter").addEventListener("change", renderList);
