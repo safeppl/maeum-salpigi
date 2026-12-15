@@ -37,9 +37,15 @@
     #app { flex-direction: column; height: auto; min-height: 100vh; }
     #side { width: 100%; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
     #main { padding: 16px; }
+    /* 2026-12-15: 표 칸이 많아 글자가 세로로 눌리던 문제 — 줄바꿈 대신 가로로 스크롤 */
+    table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+    #list { display: none; }
   }
   .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; min-width: 110px; }
+  /* 2026-12-15: 네모 칸을 손으로 누르는 습관이 있어서, 위 필터 칩과 똑같이 눌러서 걸러보게 */
+  .card.cardFilter { cursor: pointer; }
+  .card.cardFilter:hover, .card.cardFilter:active { background: var(--accent-soft); }
   .card b { display: block; font-size: 22px; }
   .card span { font-size: 12px; color: var(--muted); }
   h2 { font-size: 16px; margin: 26px 0 10px; }
@@ -205,7 +211,7 @@ function fold(title, body) { return '<details class="fold"><summary>' + title + 
 function renderDashboard() {
   activeCode = null;
   const counts = DATA.byStatus || {};
-  const cards = STATUS_LIST.map(s => '<div class="card"><b>' + (counts[s] || 0) + '</b><span>' + esc(s) + '</span></div>').join("");
+  const cards = STATUS_LIST.map(s => '<div class="card cardFilter" data-status="' + esc(s) + '"><b>' + (counts[s] || 0) + '</b><span>' + esc(s) + '</span></div>').join("");
   // 2026-11-24: 정서확인필요뿐 아니라 유형별 고위험·정신과 진료/약물 언급이 있는 사람도 함께 보여줘요
   const flagged = DATA.participants.filter(p => p.flag || (p.highTypes && p.highTypes.length) || p.med);
   let h = '<div class="cards">' + cards + '</div>';
@@ -246,6 +252,11 @@ function renderDashboard() {
 
   document.getElementById("main").innerHTML = VIEW === "part" ? part : VIEW === "tools" ? tools : h;
   markNav();
+  // 2026-12-15: 대시보드의 네모 칸(검토대기·선정서비스중 등)을 누르면 그 상태로 걸러서 참여자 관리로 넘어가요
+  document.querySelectorAll(".cardFilter").forEach(el => el.addEventListener("click", () => {
+    activeFilter = el.dataset.status; renderFilters(); renderList();
+    VIEW = "part"; renderDashboard();
+  }));
   document.querySelectorAll(".rowLink").forEach(a => a.addEventListener("click", e => { e.preventDefault(); activeCode = a.dataset.code; renderList(); renderDetail(DATA.participants.find(x => x.code === activeCode)); }));
   // 2026-11-24: '지금 살펴볼 사람' 이름을 누르면 그 사람 상세 화면을 열고 초기면접지(신청서) 부분으로 바로 내려가요
   document.querySelectorAll(".careLink").forEach(a => a.addEventListener("click", e => {
