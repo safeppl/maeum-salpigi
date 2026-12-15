@@ -36,6 +36,7 @@
   button.ghost { background:#fff; color:var(--teal); border:1px solid var(--teal); } button.warn { background:#fff; color:#C0392B; border:1px solid #C0392B; }
   .cards { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
   .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; min-width:110px; } .card b { display:block; font-size:21px; } .card span { font-size:12px; color:var(--muted); }
+  .card.cardFilter { cursor:pointer; } .card.cardFilter:hover, .card.cardFilter:active { background: var(--accent-soft, #D9EFEA); }
   table { border-collapse:collapse; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
   td, th { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:13px; } th { background:var(--bg); color:var(--teal); font-size:11.5px; }
   td.c, th.c { text-align:center; }
@@ -116,7 +117,7 @@ function board() {
   });
   const maxCols = rows.reduce((m, x) => Math.max(m, x.max), ROUNDS), late = rows.filter(x => x.late);
   let h = '<h2>위드미 상황판</h2><div class="cards"><div class="card"><b>' + rows.reduce((s, x) => s + x.done, 0) + '/' + rows.reduce((s, x) => s + x.max, 0) + '</b><span>제출한 회차</span></div>' +
-    '<div class="card"' + (late.length ? ' style="border-color:#B3261E"' : '') + '><b style="color:' + (late.length ? '#B3261E' : 'inherit') + '">' + late.length + '</b><span>지연(' + STALE_DAYS + '일 이상 미제출)</span></div></div>' +
+    '<div class="card cardFilter" data-scroll=".late"' + (late.length ? ' style="border-color:#B3261E"' : '') + '><b style="color:' + (late.length ? '#B3261E' : 'inherit') + '">' + late.length + '</b><span>지연(' + STALE_DAYS + '일 이상 미제출)</span></div></div>' +
     '<div class="legend"><span style="background:#DDEFE6;color:#1E6B5C">✓ 제출</span><span style="background:#FFF1D6;color:#8A5A00">다음 회차(기한 이내)</span><span style="background:#FBE0DC;color:#B3261E">지연</span><span style="color:#8a9a95">· 예정</span></div>' + '<div style="overflow:auto"><table class="hm"><tr><th>사업</th>' + Array.from({ length: maxCols }, (_, i) => '<th>' + (i + 1) + '회차</th>').join('') + '<th>진행</th><th>평균 참석률</th><th>척도 변화</th><th>최근 제출</th></tr>';
   rows.forEach(x => {
     h += '<tr><td class="l">' + esc(x.biz) + '</td>';
@@ -138,7 +139,7 @@ function dash() {
   const bizs = fb() ? [fb()] : D.bizList;
   const reps = D.reports.filter(r => bizs.indexOf(r.biz) >= 0).sort((a, b) => a.biz.localeCompare(b.biz, 'ko') || (+a.round) - (+b.round));
   let h = '<h2>위드미 진행보고서</h2><div class="cards"><div class="card"><b>' + reps.length + '</b><span>전체 보고서</span></div>' +
-    '<div class="card"><b>' + D.facilitators.length + '</b><span>진행자</span></div><div class="card"><b>' + D.participants.length + '</b><span>등록 참여자</span></div></div>' +
+    '<div class="card cardFilter" data-nav="fac"><b>' + D.facilitators.length + '</b><span>진행자</span></div><div class="card cardFilter" data-nav="part"><b>' + D.participants.length + '</b><span>등록 참여자</span></div></div>' +
     '<div class="bar"><button class="b" id="newBtn">+ 보고서 직접(수기) 작성</button><button class="b ghost" id="refresh">새로고침</button></div>' +
     '<h2>회차별 진행 현황</h2><table><tr><th>사업</th>' + Array.from({ length: ROUNDS }, (_, i) => '<th class="c">' + (i + 1) + '회차</th>').join('') + '</tr>';
   bizs.forEach(b => {
@@ -195,6 +196,10 @@ $('fBiz').onchange = () => { renderList(); if (VIEW === 'dash' || VIEW === 'part
 $('search').oninput = renderList;
 $('list').onclick = e => { const it = e.target.closest('.p-item'); if (it) go(it.dataset.id); };
 $('main').onclick = async e => {
+  // 2026-12-15: 대시보드 네모 칸을 눌러 바로 해당 목록으로 이동하거나(지연처럼) 표의 해당 줄로 스크롤해요
+  const cf = e.target.closest('.cardFilter');
+  if (cf && cf.dataset.nav) return go(cf.dataset.nav);
+  if (cf && cf.dataset.scroll) { const el = document.querySelector(cf.dataset.scroll); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const t = e.target.closest('[data-id]');
   if (t && !t.dataset.act && !e.target.closest('button') && !(e.target.closest('a') && e.target.closest('a').target === '_blank')) { e.preventDefault(); return go(t.dataset.id); }
   if (e.target.id === 'newBtn') return window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN), '_blank');

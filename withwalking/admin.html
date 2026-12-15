@@ -32,6 +32,8 @@
   }
   .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 110px; }
+  .card.cardFilter { cursor: pointer; }
+  .card.cardFilter:hover, .card.cardFilter:active { background: var(--accent-soft, #D9EFEA); }
   .card b { display: block; font-size: 22px; } .card span { font-size: 12px; color: var(--muted); }
   h2 { font-size: 16px; margin: 26px 0 10px; } h2:first-child { margin-top: 0; }
   table { border-collapse: collapse; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
@@ -150,7 +152,7 @@ let initBizUsed_ = false;
 const STALE_DAYS_ = 14;
 
 // 2026-12-01: 목록은 제목을 눌러야 펼쳐져요(접힌 채로 시작)
-function fold(title, body) { return '<details class="fold"><summary>' + title + ' <span class="m">— 눌러서 펼치기</span></summary>' + body + '</details>'; }
+function fold(title, body, id) { return '<details class="fold"' + (id ? ' id="' + id + '"' : '') + '><summary>' + title + ' <span class="m">— 눌러서 펼치기</span></summary>' + body + '</details>'; }
 function bizSummaryHtml(biz) {
   const who = biz === "미래내일일경험" ? "동행코치" : "동행활동가";
   const ps = DATA.participants.filter(p => p.biz === biz);
@@ -164,16 +166,16 @@ function bizSummaryHtml(biz) {
     return { p: p, r: r, d: d, next: next, noNext: !next, stale: d === null || d >= STALE_DAYS_ };
   }).sort((a, b) => (a.p.activistName || "").localeCompare(b.p.activistName || "") || a.p.name.localeCompare(b.p.name));
   let h = '<h2>' + esc(biz) + ' 요약</h2><div class="cards">' +
-    '<div class="card"><b>' + ongoing.length + '</b><span>진행중 참여자</span></div>' +
-    '<div class="card"><b>' + (ps.length - ongoing.length) + '</b><span>종결</span></div>' +
-    '<div class="card"><b>' + rows.filter(x => x.noNext).length + '</b><span>다음 일정 없음</span></div>' +
-    '<div class="card"><b>' + rows.filter(x => x.stale).length + '</b><span>' + STALE_DAYS_ + '일 이상 보고서 없음</span></div></div>';
+    '<div class="card cardFilter" data-nav="part" data-status="진행중"><b>' + ongoing.length + '</b><span>진행중 참여자</span></div>' +
+    '<div class="card cardFilter" data-nav="part" data-status="종료"><b>' + (ps.length - ongoing.length) + '</b><span>종결</span></div>' +
+    '<div class="card cardFilter" data-open="bizSumFold"><b>' + rows.filter(x => x.noNext).length + '</b><span>다음 일정 없음</span></div>' +
+    '<div class="card cardFilter" data-open="bizSumFold"><b>' + rows.filter(x => x.stale).length + '</b><span>' + STALE_DAYS_ + '일 이상 보고서 없음</span></div></div>';
   h += fold('사업 요약 목록 (진행중 ' + ongoing.length + '명)', '<table><tr><th>' + who + '</th><th>참여자</th><th>진행</th><th>최근 제출</th><th>다음 일정</th><th>확인 필요</th></tr>' +
     rows.map(x => '<tr><td>' + esc(x.p.activistName || "미배정") + '</td><td>' + esc(x.p.name) + '</td><td>' + x.p.reportCount + ' / ' + esc(x.p.track) + '회</td>' +
       '<td>' + (x.r ? esc(x.r.writtenAt) + ' <span class="m">(' + x.d + '일 전)</span>' : '<span class="m">없음</span>') + '</td>' +
       '<td>' + (x.next ? esc(x.next) : '<span class="m">없음</span>') + '</td>' +
       '<td style="color:#C0392B">' + [x.noNext && "다음 일정 없음", x.stale && (x.r ? STALE_DAYS_ + "일 이상 미제출" : "보고서 없음")].filter(Boolean).join(", ") + '</td></tr>').join("") +
-    '</table>');
+    '</table>', 'bizSumFold');
   return h;
 }
 
@@ -187,10 +189,10 @@ function renderDashboard() {
   const ongoing = view.participants.filter(p => p.status !== "종료").length;
   const ended = view.participants.length - ongoing;
   let h = '<div class="cards">' +
-    '<div class="card"><b>' + view.activists.length + '</b><span>동행활동가</span></div>' +
-    '<div class="card"><b>' + ongoing + '</b><span>진행중 참여자</span></div>' +
-    '<div class="card"><b>' + ended + '</b><span>종료</span></div>' +
-    '<div class="card"><b>' + DATA.reports.filter(r => view.participants.some(p => p.code === r.code)).length + '</b><span>누적 보고서</span></div></div>';
+    '<div class="card cardFilter" data-nav="act"><b>' + view.activists.length + '</b><span>동행활동가</span></div>' +
+    '<div class="card cardFilter" data-nav="part" data-status="진행중"><b>' + ongoing + '</b><span>진행중 참여자</span></div>' +
+    '<div class="card cardFilter" data-nav="part" data-status="종료"><b>' + ended + '</b><span>종료</span></div>' +
+    '<div class="card cardFilter" data-nav="part"><b>' + DATA.reports.filter(r => view.participants.some(p => p.code === r.code)).length + '</b><span>누적 보고서</span></div></div>';
   if (bizSel) h = bizSummaryHtml(bizSel) + '<h2>전체 현황</h2>' + h;
   const section = (key, title, body) => VIEW === key ? '<h2>' + title + '</h2>' + body : "";
   if (VIEW === "act") h = "";
@@ -199,8 +201,10 @@ function renderDashboard() {
     view.activists.map((a, i) => '<tr><td>' + esc(bizOfActivist(a.name)) + '</td><td>' + esc(a.name) + '</td><td>' + esc(a.phone) + '</td><td>' + a.activeCount + '명</td><td>' + esc(a.registeredAt) + '</td>' +
       '<td><button class="linkBtn" data-i="' + i + '">링크 복사</button> <span class="m linkMsg" data-i="' + i + '"></span></td></tr>').join("") +
     '</table>');
-  h += section("part", '참여자 (' + view.participants.length + '명 · 사이드바 필터 기준)', '<table><tr><th>참여번호</th><th>이름</th><th>활동가</th><th>트랙</th><th>상태</th><th>배정일</th><th>보고서</th></tr>' +
-    view.participants.map(p => '<tr><td>' + esc(p.code) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.activistName || "미배정") + '</td><td>' + esc(p.track || "15") + '회</td><td>' + esc(p.status) + '</td><td>' + esc(p.assignedAt) + '</td><td>' + p.reportCount + '건</td></tr>').join("") +
+  // 2026-12-15: 대시보드 네모 칸(진행중/종료)을 눌러 걸렀을 때 이 표에도 반영돼요
+  const partRows = cardStatus === "진행중" ? view.participants.filter(p => p.status !== "종료") : cardStatus === "종료" ? view.participants.filter(p => p.status === "종료") : view.participants;
+  h += section("part", '참여자 (' + partRows.length + '명 · 사이드바 필터 기준' + (cardStatus ? ' · ' + esc(cardStatus) + ' <button id="clearCardStatus" class="m" style="border:1px solid var(--border);border-radius:999px;padding:2px 8px;cursor:pointer;background:var(--surface)">전체보기</button>' : "") + ')', '<table><tr><th>참여번호</th><th>이름</th><th>활동가</th><th>트랙</th><th>상태</th><th>배정일</th><th>보고서</th></tr>' +
+    partRows.map(p => '<tr><td>' + esc(p.code) + '</td><td>' + esc(p.name) + '</td><td>' + esc(p.activistName || "미배정") + '</td><td>' + esc(p.track || "15") + '회</td><td>' + esc(p.status) + '</td><td>' + esc(p.assignedAt) + '</td><td>' + p.reportCount + '건</td></tr>').join("") +
     '</table>');
   document.getElementById("main").innerHTML = h;
   markNav();
@@ -211,6 +215,14 @@ function renderDashboard() {
     const msgEl = document.querySelector('.linkMsg[data-i="' + i + '"]');
     copyToClipboard_(link, msgEl);
   }));
+  document.querySelectorAll(".cardFilter[data-nav]").forEach(el => el.addEventListener("click", () => {
+    VIEW = el.dataset.nav; cardStatus = el.dataset.status || ""; renderDashboard(); document.getElementById("main").scrollTop = 0;
+  }));
+  document.querySelectorAll(".cardFilter[data-open]").forEach(el => el.addEventListener("click", () => {
+    const d = document.getElementById(el.dataset.open); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth" }); }
+  }));
+  const clearBtn = document.getElementById("clearCardStatus");
+  if (clearBtn) clearBtn.addEventListener("click", e => { e.stopPropagation(); cardStatus = ""; renderDashboard(); });
 }
 
 // 클립보드 권한이 막힌 환경(예: 허브 페이지 iframe 안)에서도 최대한 복사되도록,
@@ -269,6 +281,7 @@ function renderDetail(p) {
 }
 
 let VIEW = "dash";
+let cardStatus = "";
 function markNav() { document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === VIEW && activeCode === null)); }
 document.getElementById("nav").addEventListener("click", ev => { const b = ev.target.closest("button[data-v]"); if (!b) return; VIEW = b.dataset.v; activeCode = null; renderDashboard(); document.getElementById("main").scrollTop = 0; });
 document.getElementById("search").addEventListener("input", renderList);

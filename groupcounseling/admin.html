@@ -36,6 +36,7 @@
   button.ghost { background:#fff; color:var(--teal); border:1px solid var(--teal); } button.warn { background:#fff; color:#C0392B; border:1px solid #C0392B; }
   .cards { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
   .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; min-width:110px; } .card b { display:block; font-size:21px; } .card span { font-size:12px; color:var(--muted); }
+  .card.cardFilter { cursor:pointer; } .card.cardFilter:hover, .card.cardFilter:active { background: var(--accent-soft, #D9EFEA); }
   table { border-collapse:collapse; width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:14px; }
   td, th { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; font-size:13px; } th { background:var(--bg); color:var(--teal); font-size:11.5px; }
   a { color:var(--teal); } .m { font-size:12px; color:var(--muted); } .msg { padding:40px; text-align:center; color:var(--muted); }
@@ -123,7 +124,7 @@ function board() {
   const rows = boardRows(), total = rows.reduce((s, x) => s + x.max, 0), done = rows.reduce((s, x) => s + x.done, 0), late = rows.filter(x => x.late);
   const maxCols = rows.reduce((m, x) => Math.max(m, x.max), 0);
   let h = '<h2>집단상담 상황판</h2><div class="cards"><div class="card"><b>' + rows.length + '</b><span>진행 단위(사업·조·상담사)</span></div>' +
-    '<div class="card"><b>' + done + '/' + total + '</b><span>제출한 회차</span></div><div class="card"' + (late.length ? ' style="border-color:#B3261E"' : '') + '><b style="color:' + (late.length ? '#B3261E' : 'inherit') + '">' + late.length + '</b><span>지연(' + STALE_DAYS + '일 이상 미제출)</span></div></div>' +
+    '<div class="card"><b>' + done + '/' + total + '</b><span>제출한 회차</span></div><div class="card cardFilter" data-scroll=".late"' + (late.length ? ' style="border-color:#B3261E"' : '') + '><b style="color:' + (late.length ? '#B3261E' : 'inherit') + '">' + late.length + '</b><span>지연(' + STALE_DAYS + '일 이상 미제출)</span></div></div>' +
     '<div class="legend"><span style="background:#DDEFE6;color:#1E6B5C">✓ 제출</span><span style="background:#FFF1D6;color:#8A5A00">다음 회차(기한 이내)</span><span style="background:#FBE0DC;color:#B3261E">지연</span><span style="color:#8a9a95">· 예정</span></div>' + '<div style="overflow:auto"><table class="hm"><tr><th>사업·조·상담사</th>' + Array.from({ length: maxCols }, (_, i) => '<th>' + (i + 1) + '회</th>').join('') + '<th>진행</th><th>최근 제출</th></tr>';
   rows.forEach(x => {
     h += '<tr><td class="l">' + esc(x.biz) + (x.group ? ' · ' + esc(x.group) + '조' : '') + ' · ' + esc(x.name) + '</td>';
@@ -144,8 +145,8 @@ function board() {
 function dash() {
   const byBiz = {}; D.reports.forEach(r => { byBiz[r.biz] = (byBiz[r.biz] || 0) + 1; });
   const sorted = filtered();
-  let h = '<h2>집단상담 보고서</h2><div class="cards"><div class="card"><b>' + D.reports.length + '</b><span>전체 보고서</span></div>' +
-    Object.keys(byBiz).map(k => '<div class="card"><b>' + byBiz[k] + '</b><span>' + esc(k) + '</span></div>').join('') + '<div class="card"><b>' + D.counselors.length + '</b><span>상담사</span></div></div>' +
+  let h = '<h2>집단상담 보고서</h2><div class="cards"><div class="card cardFilter" data-biz=""><b>' + D.reports.length + '</b><span>전체 보고서</span></div>' +
+    Object.keys(byBiz).map(k => '<div class="card cardFilter" data-biz="' + esc(k) + '"><b>' + byBiz[k] + '</b><span>' + esc(k) + '</span></div>').join('') + '<div class="card cardFilter" data-nav="co"><b>' + D.counselors.length + '</b><span>상담사</span></div></div>' +
     '<div class="bar"><button class="b" id="newBtn">+ 보고서 직접(수기) 작성</button><button class="b ghost" id="refresh">새로고침</button></div>' +
     '<table><tr><th>사업·상담사·조</th><th>회차</th><th>상담일</th><th>인원</th><th>척도 평균</th><th>PDF</th></tr>';
   sorted.forEach(r => { h += '<tr style="cursor:pointer" data-id="' + esc(r.id) + '"><td>' + esc(r.biz) + ' · ' + esc(r.counselor) + (r.group ? ' · ' + esc(r.group) + '조' : '') + '</td><td>' + esc(r.round) + '회차</td><td>' + esc(r.date) + '</td><td>' + esc(r.count) + '명</td><td>' + (r.scale == null ? '-' : r.scale) + '</td><td>' + (r.pdf ? '<a href="' + esc(r.pdf) + '" target="_blank">열기</a>' : '<span class="m">없음</span>') + '</td></tr>'; });
@@ -186,6 +187,11 @@ $('dashBtn').onclick = () => go('dash'); $('boardBtn').onclick = () => go('board
 $('search').oninput = () => { renderList(); if (VIEW === 'dash') dash(); else if (VIEW === 'board') board(); };
 $('list').onclick = e => { const it = e.target.closest('.p-item'); if (it) go(it.dataset.id); };
 $('main').onclick = async e => {
+  // 2026-12-15: 대시보드 네모 칸 — 상담사 수는 상담사 관리로, 사업별 보고서 수는 그 사업으로 걸러서, 지연은 표의 해당 줄로 스크롤
+  const cf = e.target.closest('.cardFilter');
+  if (cf && cf.dataset.nav) return go(cf.dataset.nav);
+  if (cf && cf.dataset.scroll) { const el = document.querySelector(cf.dataset.scroll); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (cf && cf.dataset.biz !== undefined) { $('fBiz').value = cf.dataset.biz; renderList(); dash(); return; }
   const tr = e.target.closest('tr[data-id], td[data-id]'); if (tr && !e.target.closest('a')) return go(tr.dataset.id);
   if (e.target.id === 'newBtn') return window.open(BASE + 'index.html?a=' + encodeURIComponent(TOKEN), '_blank');
   if (e.target.id === 'refresh') return load();
