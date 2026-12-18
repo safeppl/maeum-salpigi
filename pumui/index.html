@@ -107,6 +107,8 @@
       #진행막대 { height: 100%; width: 0; background: var(--주색); border-radius: 3px; transition: width .25s; }
       .작은제목 { font-size: 13px; color: var(--보조); font-weight: 500; margin: 10px 0 0; }
       .큰입력 { width: 100%; font-size: 28px; padding: 14px 16px; border: 2px solid var(--선); border-radius: 14px; }
+      .검색칸 { font-size: 17px; padding: 12px 14px; margin-bottom: 4px; }
+      .큰선택들 button[hidden] { display: none; }
       .큰입력:focus { border-color: var(--주색); outline: 0; }
       .큰금액글 { font-size: 20px; font-weight: 700; color: var(--주색); min-height: 28px; margin: 8px 2px; }
       .요약상자 { background: var(--바탕); border-radius: 12px; padding: 10px 14px; line-height: 1.8; margin-bottom: 4px; }
@@ -205,9 +207,7 @@
         <h3 class="큰질문">증빙을 올려 주세요</h3>
         <p class="확인">영수증·세금계산서·이체확인증 사진이나 파일입니다. 여러 장 올릴 수 있어요. 없으면 그냥 [다음]을 누르세요.</p>
         <input type="file" id="증빙선택" multiple accept="image/*,application/pdf" hidden onchange="증빙고르기(this)">
-        <input type="file" id="증빙촬영" accept="image/*" capture="environment" hidden onchange="증빙고르기(this)">
-        <button type="button" class="큰버튼" onclick="document.getElementById('증빙촬영').click()">📷 사진 찍기<small>영수증을 바로 촬영</small></button>
-        <button type="button" class="큰버튼" onclick="document.getElementById('증빙선택').click()">🖼 사진·파일 고르기<small>저장된 사진이나 PDF 파일</small></button>
+        <button type="button" class="큰버튼" onclick="document.getElementById('증빙선택').click()">🖼 사진·파일 고르기<small>폰에서는 '사진 찍기'도 고를 수 있어요</small></button>
         <div id="증빙고른목록"></div>
         <p class="확인" id="증빙수정안내" hidden>이미 올린 증빙은 저장 후 '내 문서' 카드에서 고칠 수 있습니다. 여기서 고른 파일은 새로 추가됩니다.</p>
       </div>
@@ -218,7 +218,9 @@
       </div>
       <div class="단계" data-단계="항목" hidden>
         <h3 class="큰질문" id="항목질문">무엇에 쓴 비용인가요?</h3>
+        <input type="search" id="항목검색" class="큰입력 검색칸" placeholder="🔍 항목 검색 (예: 교통, 식비)" oninput="계정칩걸러내기()" autocomplete="off">
         <div class="큰선택들" id="계정칩"></div>
+        <p class="확인" id="항목없음" hidden>찾는 항목이 없습니다. 다른 글자로 검색해 보세요.</p>
       </div>
       <div class="단계" data-단계="금액" hidden>
         <h3 class="큰질문" id="금액질문">금액을 입력해 주세요</h3>
@@ -609,6 +611,7 @@
       /** 현재 줄의 항목(계정) 선택지를 큰 버튼으로. 교통비(여비교통비)를 맨 위에 둔다. */
       function 계정칩그리기() {
         const 칸 = 줄칸('계정');
+        document.getElementById('항목검색').value = '';
         document.getElementById('항목질문').textContent = 표.rows.length > 1 ? `${현재줄 + 1}번째 항목: 무엇에 쓴 비용인가요?` : '무엇에 쓴 비용인가요?';
         const 이름들 = [...칸.options].map((o) => o.value).filter(Boolean).sort((a, b) => (b === '여비교통비') - (a === '여비교통비'));
         document.getElementById('계정칩').replaceChildren(...이름들.map((이름) => {
@@ -616,6 +619,12 @@
           버튼.onclick = () => { 칸.value = 이름; 다음단계(); };
           return 버튼;
         }));
+      }
+      function 계정칩걸러내기() {
+        const 낱말 = document.getElementById('항목검색').value.trim().toLowerCase();
+        let 보임 = 0;
+        document.querySelectorAll('#계정칩 button').forEach((b) => { const 맞음 = !낱말 || b.textContent.toLowerCase().includes(낱말); b.hidden = !맞음; if (맞음) 보임++; });
+        document.getElementById('항목없음').hidden = 보임 > 0;
       }
       function 증빙종류그리기() {
         const 같은값 = 선택증빙.every((f) => f.종류선택 === 선택증빙[0].종류선택) ? 선택증빙[0].종류선택 : '';
