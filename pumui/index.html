@@ -60,8 +60,6 @@
       #서명창 { max-width: 420px; width: calc(100% - 32px); border: 1px solid #ccc; border-radius: 8px; }
       #서명창 canvas { width: 100%; height: 160px; border: 1px dashed #999; border-radius: 6px; background: #fff; touch-action: none; display: block; }
       #서명창 img { max-width: 100%; max-height: 90px; border: 1px solid #eee; display: block; margin: 6px 0; }
-      #단계표시 button { margin: 0 4px 4px 0; padding: 4px 10px; font-size: 12px; border: 1px solid #ccc; border-radius: 12px; background: #fff; }
-      #단계표시 button.지금 { background: #345; color: #fff; border-color: #345; }
       #확인요약 .줄 { display: flex; gap: 8px; align-items: baseline; }
       #확인요약 .줄 span { flex: 1; }
       #확인요약 .줄 button { margin: 0; padding: 0 8px; font-size: 12px; }
@@ -83,6 +81,45 @@
       .큰버튼 small { display: block; margin-top: 4px; font-size: 13px; font-weight: normal; color: #667; }
       .큰선택들 button.지금 { background: #345; color: #fff; }
       #서명창 .버튼줄 { display: flex; flex-wrap: wrap; gap: 8px; }
+
+      /* ── 2026-12-18 디자인: 밝은 바탕 + 카드 + 파란 포인트, 폰에서 누르기 쉬운 큰 버튼 ── */
+      :root { --주색: #2f5bd8; --주연: #eef2ff; --글: #1f2937; --보조: #6b7280; --선: #e3e7ef; --바탕: #f4f6fb; }
+      body { background: var(--바탕); color: var(--글); margin: 0 auto; padding: 16px; }
+      h1 { font-size: 20px; margin: 8px 0 4px; }
+      button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #9db4ff; outline-offset: 2px; }
+      #탭바 { background: var(--바탕); border-bottom: 0; padding: 8px 0; gap: 6px; }
+      #탭바 button { border: 0; border-radius: 999px; background: #fff; color: var(--보조); padding: 11px 6px; box-shadow: 0 1px 3px rgba(20,30,60,.08); }
+      #탭바 button.지금 { background: var(--주색); color: #fff; }
+      #시작화면, #지출종류화면, #작성영역, #품의선택영역 { background: #fff; border-radius: 18px; padding: 18px 16px 12px; box-shadow: 0 2px 14px rgba(20,30,60,.08); }
+      .단계 h3.큰질문, .큰질문 { font-size: 22px; font-weight: 700; margin: 8px 0 14px; line-height: 1.35; }
+      .큰버튼, .큰선택들 button { min-height: 60px; border: 1px solid var(--선); border-radius: 16px; background: #fff; color: var(--글); font-weight: 600; box-shadow: 0 1px 3px rgba(20,30,60,.06); transition: background .15s, border-color .15s; }
+      .큰버튼:hover, .큰선택들 button:hover { background: var(--주연); border-color: var(--주색); }
+      .큰버튼:active, .큰선택들 button:active { background: #dfe7ff; }
+      .큰버튼.주 { background: var(--주색); border-color: var(--주색); color: #fff; }
+      .큰선택들 button.지금 { background: var(--주색); border-color: var(--주색); color: #fff; }
+      .큰버튼 small { color: var(--보조); font-weight: 400; }
+      .큰버튼.주 small { color: #dbe4ff; }
+      #내서명버튼 { margin: 4px 0 12px; padding: 6px 14px; border: 1px solid var(--선); border-radius: 999px; background: #fff; color: var(--보조); font-size: 13px; }
+      #확인요약 .줄 { padding: 4px 0; }
+      .작성머리 { display: flex; justify-content: space-between; align-items: center; }
+      .글자버튼 { background: none; border: 0; color: var(--보조); padding: 10px 4px; margin: 0; font-size: 15px; }
+      .진행바 { height: 6px; border-radius: 3px; background: var(--선); overflow: hidden; }
+      #진행막대 { height: 100%; width: 0; background: var(--주색); border-radius: 3px; transition: width .25s; }
+      .작은제목 { font-size: 13px; color: var(--보조); font-weight: 500; margin: 10px 0 0; }
+      .큰입력 { width: 100%; font-size: 28px; padding: 14px 16px; border: 2px solid var(--선); border-radius: 14px; }
+      .큰입력:focus { border-color: var(--주색); outline: 0; }
+      .큰금액글 { font-size: 20px; font-weight: 700; color: var(--주색); min-height: 28px; margin: 8px 2px; }
+      .요약상자 { background: var(--바탕); border-radius: 12px; padding: 10px 14px; line-height: 1.8; margin-bottom: 4px; }
+      .요약상자 .합계줄 { font-weight: 700; border-top: 1px solid var(--선); margin-top: 4px; padding-top: 4px; }
+      .하단바 { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 14px 0 6px; background: linear-gradient(rgba(255,255,255,0), #fff 30%); }
+      .주버튼 { flex: 1; margin: 0; padding: 16px; font-size: 17px; font-weight: 700; border: 0; border-radius: 14px; background: var(--주색); color: #fff; }
+      .주버튼:disabled { opacity: .6; }
+      .주버튼[hidden] { display: none; }
+      #확인요약 { background: var(--바탕) !important; border-radius: 12px; }
+      #확인요약 .줄 button { border: 1px solid var(--선); border-radius: 8px; background: #fff; padding: 4px 10px; }
+      #증빙고른목록 > div { background: var(--바탕); border-radius: 10px; padding: 8px 12px; margin-top: 8px; justify-content: space-between; }
+      table[hidden] { display: none; }
+      @media (prefers-reduced-motion: reduce) { #진행막대, .큰버튼, .큰선택들 button { transition: none; } }
     </style>
   </head>
   <body>
@@ -155,20 +192,51 @@
       </div>
     </section>
     <section id="작성영역" hidden>
-    <h2 id="폼제목">품의서 작성</h2>
+    <div class="작성머리">
+      <button type="button" class="글자버튼" id="이전버튼" onclick="이전단계()">‹ 이전</button>
+      <span id="진행글" class="확인"></span>
+      <button type="button" class="글자버튼" onclick="작성닫기(true)">✕ 그만두기</button>
+    </div>
+    <div class="진행바"><div id="진행막대"></div></div>
+    <h2 id="폼제목" class="작은제목">품의서 작성</h2>
     <div id="반려안내" hidden style="margin:8px 0;padding:8px 12px;background:#fdecea;color:#a00;white-space:pre-line"></div>
-    <div id="단계표시" class="확인"></div>
     <form id="품의서" onsubmit="return false">
-      <div class="단계" data-단계="1">
-        <h3>증빙 올리기 <span class="확인">(영수증·세금계산서·이체확인증 — 사진을 찍거나 파일 선택, 없으면 [다음]. 사진마다 종류·항목을 골라 두면 '기타·미분류'로 남지 않습니다)</span></h3>
-        <input type="file" id="증빙선택" multiple accept="image/*,application/pdf" onchange="증빙고르기(this)">
-        <!-- 폰에서 사진·PDF 겸용 칸은 카메라 선택지가 안 뜨는 경우가 있어 촬영 전용 버튼을 따로 둔다 -->
-        <button type="button" onclick="document.getElementById('증빙촬영').click()">📷 사진 촬영</button>
+      <div class="단계" data-단계="증빙">
+        <h3 class="큰질문">증빙을 올려 주세요</h3>
+        <p class="확인">영수증·세금계산서·이체확인증 사진이나 파일입니다. 여러 장 올릴 수 있어요. 없으면 그냥 [다음]을 누르세요.</p>
+        <input type="file" id="증빙선택" multiple accept="image/*,application/pdf" hidden onchange="증빙고르기(this)">
         <input type="file" id="증빙촬영" accept="image/*" capture="environment" hidden onchange="증빙고르기(this)">
+        <button type="button" class="큰버튼" onclick="document.getElementById('증빙촬영').click()">📷 사진 찍기<small>영수증을 바로 촬영</small></button>
+        <button type="button" class="큰버튼" onclick="document.getElementById('증빙선택').click()">🖼 사진·파일 고르기<small>저장된 사진이나 PDF 파일</small></button>
         <div id="증빙고른목록"></div>
         <p class="확인" id="증빙수정안내" hidden>이미 올린 증빙은 저장 후 '내 문서' 카드에서 고칠 수 있습니다. 여기서 고른 파일은 새로 추가됩니다.</p>
       </div>
-      <div class="단계" data-단계="2" hidden>
+      <div class="단계" data-단계="증빙종류" hidden>
+        <h3 class="큰질문">어떤 증빙인가요?</h3>
+        <p class="확인">올린 증빙 모두에 같이 적용됩니다.</p>
+        <div class="큰선택들" id="큰-증빙종류"></div>
+      </div>
+      <div class="단계" data-단계="항목" hidden>
+        <h3 class="큰질문" id="항목질문">무엇에 쓴 비용인가요?</h3>
+        <div class="큰선택들" id="계정칩"></div>
+      </div>
+      <div class="단계" data-단계="금액" hidden>
+        <h3 class="큰질문" id="금액질문">금액을 입력해 주세요</h3>
+        <input class="큰입력" id="금액입력" type="number" inputmode="numeric" min="1" step="1" required placeholder="0" oninput="줄값쓰기('금액', this.value)">
+        <p class="큰금액글" id="금액읽기"></p>
+      </div>
+      <div class="단계" data-단계="비고" hidden>
+        <h3 class="큰질문">내용을 적어 주세요</h3>
+        <p class="확인">거래처나 사용 내용입니다. 예: 서울→용인 출장 KTX. 없으면 비워 두고 [다음]을 누르세요.</p>
+        <input class="큰입력" id="비고입력" maxlength="100" placeholder="거래처 / 내용" oninput="줄값쓰기('비고', this.value)">
+      </div>
+      <div class="단계" data-단계="더" hidden>
+        <h3 class="큰질문">항목을 더 추가할까요?</h3>
+        <div id="항목요약" class="요약상자"></div>
+        <button type="button" class="큰버튼" onclick="항목더하기()">＋ 네, 항목을 추가할게요</button>
+        <button type="button" class="큰버튼 주" onclick="다음단계()">아니오, 다음으로</button>
+      </div>
+      <div class="단계" data-단계="기관" hidden>
         <h3 class="큰질문">어느 기관의 문서인가요?</h3>
         <select name="기관" required hidden data-큰="기관" onchange="결재선보기(this.value)">
           <option value="">선택</option>
@@ -176,13 +244,18 @@
         <div class="큰선택들" id="큰-기관"></div>
         <div id="결재선"></div>
       </div>
-      <div class="단계" data-단계="3" hidden>
+      <div class="단계" data-단계="재원" hidden>
+        <h3 class="큰질문">재원은 어디인가요?</h3>
+        <p class="확인">모든 항목에 같이 적용됩니다.</p>
+        <div class="큰선택들" id="큰-재원"></div>
+      </div>
+      <div class="단계" data-단계="사업명" hidden>
         <h3 class="큰질문">어떤 사업인가요?</h3>
         <input name="사업명" list="사업목록" maxlength="50" required placeholder="아래에서 고르거나 직접 입력">
         <datalist id="사업목록"></datalist>
         <div class="큰선택들" id="사업칩"></div>
       </div>
-      <div class="단계" data-단계="4" hidden>
+      <div class="단계" data-단계="날짜" hidden>
         <h3 class="큰질문">날짜를 확인해 주세요</h3>
         <div class="칸">
           <label>품의일자 <input type="date" name="품의일자" required></label>
@@ -190,42 +263,30 @@
           <label>지급기한 <input type="date" name="지급기한" required></label>
         </div>
       </div>
-      <div class="단계" data-단계="5" hidden>
+      <div class="단계" data-단계="지급방법" hidden>
         <h3 class="큰질문">어떻게 지급받나요?</h3>
         <select name="지급방법" required hidden data-큰="지급방법"></select>
         <div class="큰선택들" id="큰-지급방법"></div>
       </div>
-      <div class="단계" data-단계="6" hidden>
+      <div class="단계" data-단계="부가세" hidden>
         <h3 class="큰질문">부가세는 어떻게 되나요?</h3>
         <select name="부가세" required hidden data-큰="부가세"></select>
         <div class="큰선택들" id="큰-부가세"></div>
       </div>
-      <div class="단계" data-단계="7" hidden>
-        <h3 class="큰질문">무엇에 쓴 비용인가요?</h3>
-        <p class="확인">하나를 고르면 다음 화면에서 금액을 적습니다. 항목이 더 있으면 거기서 [+ 항목 추가]를 누르세요.</p>
-        <div class="큰선택들" id="계정칩"></div>
-      </div>
-      <div class="단계" data-단계="8" hidden>
-        <h3 class="큰질문">금액을 입력해 주세요</h3>
-        <table>
-          <thead><tr><th>항목(계정)</th><th>금액(원)</th><th>비고</th><th>재원</th><th></th></tr></thead>
-          <tbody id="내역"></tbody>
-          <tfoot><tr><th>합계</th><th class="금액" id="합계">0</th><th colspan="3"></th></tr></tfoot>
-        </table>
-        <button type="button" onclick="줄추가()">+ 항목 추가</button>
-      </div>
-      <div class="단계" data-단계="9" hidden>
+      <div class="단계" data-단계="확인" hidden>
         <h3 class="큰질문">확인하고 저장해 주세요</h3>
         <div id="확인요약"></div>
         <p class="확인">[저장하고 결재 올리기]를 누르면 서명을 한 뒤 저장되고, 바로 결재(검토 → 최종)가 시작됩니다.</p>
       </div>
-      <div class="단계버튼줄">
-        <button type="button" id="이전버튼" onclick="이전단계()">◀ 이전</button>
-        <button type="button" id="다음버튼" onclick="다음단계()">다음 ▶</button>
-        <button type="button" id="저장버튼" onclick="저장하고올리기()" hidden>저장하고 결재 올리기</button>
-        <button type="button" onclick="작성닫기(true)">취소</button>
+      <div class="하단바">
+        <button type="button" id="다음버튼" class="주버튼" onclick="다음단계()">다음 ›</button>
+        <button type="button" id="저장버튼" class="주버튼" onclick="저장하고올리기()" hidden>저장하고 결재 올리기</button>
       </div>
       <div id="알림"></div>
+      <table hidden>
+        <tbody id="내역"></tbody>
+        <tfoot><tr><th>합계</th><th class="금액" id="합계">0</th><th colspan="3"></th></tr></tfoot>
+      </table>
     </form>
     </section>
     <div class="탭면" id="탭-결재함" hidden>
@@ -488,29 +549,45 @@
       }
 
       // ── 단계별 작성 ── 증빙 → 기관·사업명 → 날짜·방법 → 항목 → 확인·서명·저장(저장하면 바로 결재 시작)
-      const 단계이름 = ['증빙', '기관', '사업명', '날짜', '지급방법', '부가세', '항목', '금액', '확인'];
+      const 단계목록 = ['증빙', '증빙종류', '항목', '금액', '비고', '더', '기관', '재원', '사업명', '날짜', '지급방법', '부가세', '확인'];
+      const 번호 = (키) => 단계목록.indexOf(키) + 1;
+      const 연속 = { 증빙: '증빙종류', 항목: '금액', 금액: '비고' }; // [고치기]로 들어왔을 때 이어서 거칠 화면
+      const 증빙종류목록 = ['영수증', '이체확인증', '카드전표', '세금계산서', '거래명세서', '견적서', '기타'];
       let 현재단계 = 1;
+      let 현재줄 = 0; // 항목·금액·비고 화면이 다루는 내역 줄
+      let 고치는중 = false; // 확인 화면의 [고치기]로 들어온 동안은 고친 뒤 확인 화면으로 돌아간다
       let 작성종류 = '품의서'; // '품의서' | '직접지출'(품의 없이 지출결의서) | '수정'(기존 문서)
       let 선택증빙 = [];
       let 목록현재 = null;
+      const 현재키 = () => 단계목록[현재단계 - 1];
+      const 건너뜀 = (키) => 키 === '증빙종류' && !선택증빙.length;
+      const 줄칸 = (칸) => 표.rows[현재줄].querySelector(`[data-칸="${칸}"]`);
 
       function 단계보이기(n) {
         현재단계 = n;
-        document.querySelectorAll('#품의서 .단계').forEach((el) => { el.hidden = Number(el.dataset.단계) !== n; });
-        document.getElementById('단계표시').replaceChildren(...단계이름.map((이름, i) => {
-          const 칩 = 요소('button', i + 1 === n ? `${i + 1}/${단계이름.length} ${이름}` : String(i + 1), i + 1 === n ? '지금' : '');
-          칩.type = 'button'; 칩.style.cssText = ''; 칩.onclick = () => 단계보이기(i + 1); // 눌러서 바로 이동(저장 때 전체 검사)
-          return 칩;
-        }));
+        const 키 = 현재키();
+        document.querySelectorAll('#품의서 .단계').forEach((el) => { el.hidden = el.dataset.단계 !== 키; });
+        document.getElementById('진행글').textContent = `${n} / ${단계목록.length}`;
+        document.getElementById('진행막대').style.width = `${(n / 단계목록.length) * 100}%`;
         document.getElementById('이전버튼').hidden = n === 1;
-        document.getElementById('다음버튼').hidden = n === 단계이름.length;
-        document.getElementById('저장버튼').hidden = n !== 단계이름.length;
-        if (n === 2) 큰선택그리기('기관');
-        if (n === 3) 사업칩그리기();
-        if (n === 5) 큰선택그리기('지급방법');
-        if (n === 6) 큰선택그리기('부가세');
-        if (n === 7) 계정칩그리기();
-        if (n === 단계이름.length) 확인요약그리기();
+        document.getElementById('다음버튼').hidden = 키 === '확인' || 키 === '더';
+        document.getElementById('저장버튼').hidden = 키 !== '확인';
+        다음버튼글();
+        if (키 === '증빙종류') 증빙종류그리기();
+        if (키 === '항목') 계정칩그리기();
+        if (키 === '금액') 금액칸채우기();
+        if (키 === '비고') { const 칸 = document.getElementById('비고입력'); 칸.value = 줄칸('비고').value; setTimeout(() => 칸.focus(), 50); }
+        if (키 === '더') 항목요약그리기();
+        if (키 === '기관') 큰선택그리기('기관');
+        if (키 === '재원') 재원그리기();
+        if (키 === '사업명') 사업칩그리기();
+        if (키 === '지급방법') 큰선택그리기('지급방법');
+        if (키 === '부가세') 큰선택그리기('부가세');
+        if (키 === '확인') 확인요약그리기();
+        window.scrollTo(0, 0);
+      }
+      function 다음버튼글() {
+        document.getElementById('다음버튼').textContent = 현재키() === '증빙' && !선택증빙.length ? '증빙 없이 다음 ›' : '다음 ›';
       }
       /** 선택 칸(select)을 큰 버튼으로 보여 준다. 고르면 값이 select에 들어가고 바로 다음 화면으로 간다. */
       function 큰선택그리기(이름) {
@@ -529,9 +606,10 @@
           return 버튼;
         }));
       }
-      /** 첫 줄의 항목(계정) 선택지를 큰 버튼으로. 교통비(여비교통비)를 맨 위에 둔다. */
+      /** 현재 줄의 항목(계정) 선택지를 큰 버튼으로. 교통비(여비교통비)를 맨 위에 둔다. */
       function 계정칩그리기() {
-        const 칸 = 표.rows[0].querySelector('[data-칸="계정"]');
+        const 칸 = 줄칸('계정');
+        document.getElementById('항목질문').textContent = 표.rows.length > 1 ? `${현재줄 + 1}번째 항목: 무엇에 쓴 비용인가요?` : '무엇에 쓴 비용인가요?';
         const 이름들 = [...칸.options].map((o) => o.value).filter(Boolean).sort((a, b) => (b === '여비교통비') - (a === '여비교통비'));
         document.getElementById('계정칩').replaceChildren(...이름들.map((이름) => {
           const 버튼 = 요소('button', 이름 === '여비교통비' ? '여비교통비 (교통비)' : 이름, 이름 === 칸.value ? '지금' : ''); 버튼.type = 'button';
@@ -539,18 +617,104 @@
           return 버튼;
         }));
       }
-      function 단계입력검사(n) {
-        const 단계 = document.querySelector(`#품의서 .단계[data-단계="${n}"]`);
+      function 증빙종류그리기() {
+        const 같은값 = 선택증빙.every((f) => f.종류선택 === 선택증빙[0].종류선택) ? 선택증빙[0].종류선택 : '';
+        document.getElementById('큰-증빙종류').replaceChildren(...증빙종류목록.map((이름) => {
+          const 버튼 = 요소('button', 이름, 이름 === 같은값 ? '지금' : ''); 버튼.type = 'button';
+          버튼.onclick = () => { 선택증빙.forEach((f) => { f.종류선택 = 이름; }); 다음단계(); };
+          return 버튼;
+        }));
+      }
+      function 재원그리기() {
+        const 옵션들 = [...document.getElementById('줄양식').content.querySelector('[data-칸="재원"]').options].filter((o) => o.value);
+        const 값들 = new Set([...표.rows].map((tr) => tr.querySelector('[data-칸="재원"]').value));
+        const 지금 = 값들.size === 1 ? [...값들][0] : '';
+        document.getElementById('큰-재원').replaceChildren(...옵션들.map((o) => {
+          const 버튼 = 요소('button', o.text, o.value === 지금 ? '지금' : ''); 버튼.type = 'button';
+          버튼.onclick = () => { [...표.rows].forEach((tr) => { tr.querySelector('[data-칸="재원"]').value = o.value; }); 다음단계(); };
+          return 버튼;
+        }));
+      }
+      function 줄값쓰기(칸, 값) {
+        줄칸(칸).value = 값;
+        합계계산();
+        if (칸 === '금액') 금액글갱신();
+      }
+      function 금액글갱신() {
+        const v = Number(document.getElementById('금액입력').value);
+        document.getElementById('금액읽기').textContent = v > 0 ? 원(v) : '';
+      }
+      function 금액칸채우기() {
+        const 칸 = document.getElementById('금액입력');
+        const 계정 = 줄칸('계정').value;
+        document.getElementById('금액질문').textContent = `${계정 ? 계정 + ' ' : ''}금액을 입력해 주세요`;
+        칸.value = 줄칸('금액').value;
+        금액글갱신();
+        setTimeout(() => 칸.focus(), 50);
+      }
+      function 항목줄글(tr, i) {
+        const 값 = (칸) => tr.querySelector(`[data-칸="${칸}"]`).value;
+        return `${i + 1}. ${값('계정') || '(항목 미선택)'} · ${값('금액') ? 원(값('금액')) : '금액 없음'}${값('비고') ? ' · ' + 값('비고') : ''}`;
+      }
+      function 항목요약그리기() {
+        const 칸 = document.getElementById('항목요약');
+        const 합 = [...표.querySelectorAll('[data-칸="금액"]')].reduce((s, el) => s + (Number(el.value) || 0), 0);
+        칸.replaceChildren(...[...표.rows].map((tr, i) => 요소('div', 항목줄글(tr, i))), 요소('div', `합계 ${원(합)}`, '합계줄'));
+      }
+      function 항목더하기() {
+        if (표.rows.length >= 최대줄) return 알림띄우기('항목은 최대 12줄까지 넣을 수 있습니다.');
+        줄추가();
+        현재줄 = 표.rows.length - 1;
+        단계보이기(번호('항목'));
+      }
+      /** 비어 있는 마지막 줄(항목 추가를 눌렀다가 되돌아온 경우)은 지운다. */
+      function 빈줄정리() {
+        while (표.rows.length > 1) {
+          const 끝 = 표.rows[표.rows.length - 1];
+          if (끝.querySelector('[data-칸="계정"]').value || 끝.querySelector('[data-칸="금액"]').value) break;
+          끝.remove();
+        }
+        현재줄 = Math.min(현재줄, 표.rows.length - 1);
+        합계계산();
+      }
+      function 단계입력검사(키) {
+        const 단계 = document.querySelector(`#품의서 .단계[data-단계="${키}"]`);
         const 빈것 = [...단계.querySelectorAll('select[data-큰]')].find((el) => !el.value); // 큰 버튼으로 고르는 칸은 숨겨져 있어 직접 안내
         if (빈것) { 알림띄우기(`${빈것.name}을(를) 골라 주세요.`); return false; }
-        if (n === 7 && !표.rows[0].querySelector('[data-칸="계정"]').value) { 알림띄우기('항목을 골라 주세요.'); return false; }
+        if (키 === '항목' && !줄칸('계정').value) { 알림띄우기('항목을 골라 주세요.'); return false; }
+        if (키 === '재원' && [...표.rows].some((tr) => !tr.querySelector('[data-칸="재원"]').value)) { 알림띄우기('재원을 골라 주세요.'); return false; }
         return [...단계.querySelectorAll('input, select:not([data-큰])')].every((el) => el.reportValidity());
       }
-      function 다음단계() { if (단계입력검사(현재단계)) 단계보이기(현재단계 + 1); }
-      function 이전단계() { if (현재단계 > 1) 단계보이기(현재단계 - 1); }
+      function 다음단계() {
+        const 키 = 현재키();
+        if (!단계입력검사(키)) return;
+        let n = 현재단계 + 1;
+        while (n < 단계목록.length && 건너뜀(단계목록[n - 1])) n++;
+        if (고치는중 && 연속[키] !== 단계목록[n - 1]) { 고치는중 = false; n = 번호('확인'); }
+        단계보이기(n);
+      }
+      function 이전단계() {
+        const 키 = 현재키();
+        if (고치는중) { 고치는중 = false; 빈줄정리(); return 단계보이기(번호('확인')); }
+        if (키 === '항목' && 현재줄 > 0) { 빈줄정리(); return 단계보이기(번호('더')); }
+        let n = 현재단계 - 1;
+        while (n > 1 && 건너뜀(단계목록[n - 1])) n--;
+        if (n >= 1) 단계보이기(n);
+      }
+      /** 확인 화면의 [고치기]: 그 화면만 고치고 확인으로 돌아온다. */
+      function 고치기(키, 줄) {
+        if (줄 !== undefined) 현재줄 = 줄;
+        고치는중 = true;
+        단계보이기(번호(키));
+      }
       function 전체검사() {
-        for (let n = 2; n <= 8; n++) { 단계보이기(n); if (!단계입력검사(n)) return false; }
-        단계보이기(단계이름.length);
+        for (const 키 of 단계목록) {
+          if (['증빙', '증빙종류', '더', '확인'].includes(키)) continue;
+          const 줄수 = ['항목', '금액', '비고'].includes(키) ? 표.rows.length : 1;
+          for (let i = 0; i < 줄수; i++) { 현재줄 = i; 단계보이기(번호(키)); if (!단계입력검사(키)) return false; }
+        }
+        현재줄 = 0;
+        단계보이기(번호('확인'));
         return true;
       }
 
@@ -574,7 +738,6 @@
         document.getElementById('폼제목').textContent = 종류 === '직접지출' ? '지출결의서 바로 작성 (품의 없이)' : '품의서 작성';
         작성화면보이기(true);
         단계보이기(1);
-        window.scrollTo(0, 0);
       }
       function 작성닫기(묻기, 돌아갈탭) {
         if (묻기 && 작성영역있음() && !confirm('작성을 그만할까요? 저장하지 않은 내용은 사라집니다.')) return;
@@ -634,6 +797,7 @@
         합계계산();
         결재선보기(첫.기관);
         전환원문서 = 문서들.map((d) => d.문서번호).join(',');
+        단계보이기(번호('확인'));
         document.getElementById('폼제목').textContent = `지출결의서 작성 — 근거 ${문서들.map((d) => d.문서번호).join(', ')} (실제 지출에 맞게 금액·날짜를 고친 뒤 저장)`;
       }
       function 작성영역있음() { return !document.getElementById('작성영역').hidden; }
@@ -670,35 +834,19 @@
           if (선택증빙.length >= 20) { alert('증빙은 20개까지 올릴 수 있습니다.'); break; }
           선택증빙.push(f);
         }
+        알림('');
         증빙고른목록그리기();
       }
       function 증빙고른목록그리기() {
         const 칸 = document.getElementById('증빙고른목록');
         칸.replaceChildren(...선택증빙.map((f, i) => {
           const 줄 = 요소('div', f.name);
-          // 올릴 때 종류·항목을 고르면 파일 이름 추측 대신 그 값이 쓰인다(휴대폰 사진은 이름에 단서가 없어 늘 기타·미분류였음)
-          const 고르기 = (목록, 처음글, 값, 저장) => {
-            const 칸 = document.createElement('select'); 칸.style.cssText = 'font-size:13px;margin:0;width:auto';
-            칸.append(new Option(처음글, ''));
-            목록.forEach((x) => 칸.append(new Option(x, x, false, x === 값)));
-            칸.onchange = () => 저장(칸.value);
-            return 칸;
-          };
-          줄.style.flexWrap = 'wrap';
-          줄.append(
-            고르기(['영수증', '이체확인증', '카드전표', '세금계산서', '거래명세서', '견적서', '기타'], '종류 선택', f.종류선택, (v) => { f.종류선택 = v; }),
-            고르기(계정목록현재, '항목 선택', f.계정선택, (v) => { f.계정선택 = v; })
-          );
-          // 이름·내용을 자유롭게 적는 칸(예: 서울→용인 출장 KTX). 증빙 카드의 '내용'과 출력물 증빙 쪽에 그대로 쓰인다
-          const 내용칸 = document.createElement('input'); 내용칸.type = 'text'; 내용칸.maxLength = 50; 내용칸.placeholder = '내용 직접 입력(예: 서울→용인 출장 교통비)';
-          내용칸.value = f.내용입력 || ''; 내용칸.style.cssText = 'font-size:13px;margin:0;flex:1;min-width:180px';
-          내용칸.oninput = () => { f.내용입력 = 내용칸.value; };
-          줄.append(내용칸);
           const 빼기 = 요소('button', '빼기'); 빼기.type = 'button'; 빼기.style.margin = '0'; 빼기.style.padding = '2px 10px';
           빼기.onclick = () => { 선택증빙.splice(i, 1); 증빙고른목록그리기(); };
           줄.append(빼기);
           return 줄;
         }));
+        다음버튼글();
       }
 
       function 폼입력읽기() {
@@ -712,24 +860,29 @@
         const 입력 = 폼입력읽기();
         const 칸 = document.getElementById('확인요약');
         const 합계 = 입력.내역.reduce((합, 줄) => 합 + (Number(줄.금액) || 0), 0);
+        const 재원들 = [...new Set(입력.내역.map((줄) => 줄.재원))].join(', ');
         const 줄들 = [
-          [`${입력.기관}`, 2],
-          [`${입력.사업명}`, 3],
-          [`품의일자 ${입력.품의일자} · 지급일자 ${입력.지급일자} · 지급기한 ${입력.지급기한}`, 4],
-          [`지급방법 ${입력.지급방법}`, 5],
-          [`부가세 ${입력.부가세}`, 6],
-          ...입력.내역.map((줄, i) => [`${i + 1}. ${줄.계정} · ${원(줄.금액)}${줄.비고 ? ' · ' + 줄.비고 : ''} · ${줄.재원}`, 8]),
-          [`합계 ${원(합계)}`, 0],
-          [`새로 올릴 증빙 ${선택증빙.length}개`, 1],
-          [document.getElementById('결재선').textContent, 0],
+          [`새로 올릴 증빙 ${선택증빙.length}개${선택증빙.length && 선택증빙[0].종류선택 ? ' (' + [...new Set(선택증빙.map((f) => f.종류선택))].join(', ') + ')' : ''}`, () => 고치기('증빙')],
+          ...입력.내역.map((줄, i) => [항목줄글(표.rows[i], i), () => 고치기('항목', i), 입력.내역.length > 1 ? () => { 표.rows[i].remove(); 합계계산(); 확인요약그리기(); } : null]),
+          [`합계 ${원(합계)}`],
+          [`${입력.기관}`, () => 고치기('기관')],
+          [`재원 ${재원들}`, () => 고치기('재원')],
+          [`${입력.사업명}`, () => 고치기('사업명')],
+          [`품의일자 ${입력.품의일자} · 지급일자 ${입력.지급일자} · 지급기한 ${입력.지급기한}`, () => 고치기('날짜')],
+          [`지급방법 ${입력.지급방법}`, () => 고치기('지급방법')],
+          [`부가세 ${입력.부가세}`, () => 고치기('부가세')],
+          [document.getElementById('결재선').textContent],
         ].filter(([글]) => 글);
-        칸.replaceChildren(...줄들.map(([글, 단계]) => {
+        칸.replaceChildren(...줄들.map(([글, 고침, 삭제]) => {
           const 줄 = 요소('div', undefined, '줄');
           줄.append(요소('span', 글));
-          if (단계) { const 고치기 = 요소('button', '고치기'); 고치기.type = 'button'; 고치기.onclick = () => 단계보이기(단계); 줄.append(고치기); }
+          if (고침) { const b = 요소('button', '고치기'); b.type = 'button'; b.onclick = 고침; 줄.append(b); }
+          if (삭제) { const b = 요소('button', '삭제'); b.type = 'button'; b.onclick = 삭제; 줄.append(b); }
           return 줄;
         }));
-        칸.style.cssText = 'padding:8px 12px;background:#f5f5f5;line-height:1.7';
+        const 더 = 요소('button', '＋ 항목 추가'); 더.type = 'button'; 더.className = '글자버튼';
+        더.onclick = () => { 항목더하기(); 고치는중 = true; };
+        칸.append(더);
       }
 
       /** 서명을 받고 → 저장 → 증빙 올리기 → 상신까지 한 번에. 중간에 멈추면 같은 문서를 이어서 고친다. */
@@ -752,7 +905,7 @@
               while (대기.length) {
                 const f = 대기.shift();
                 const 데이터 = await new Promise((완료, 실패) => { const r = new FileReader(); r.onload = () => 완료(String(r.result).split(',')[1]); r.onerror = 실패; r.readAsDataURL(f); });
-                const 결과 = await 서버보내기('증빙추가', [번호, { 이름: f.name, 형식: f.type, 데이터, 종류: f.종류선택 || '', 계정: f.계정선택 || '', 내용: f.내용입력 || '' }]);
+                const 결과 = await 서버보내기('증빙추가', [번호, { 이름: f.name, 형식: f.type, 데이터, 종류: f.종류선택 || '', 계정: f.계정선택 || 입력.내역[0].계정, 내용: f.내용입력 || '' }]);
                 if (!증빙목록 || 결과.length > 증빙목록.length) 증빙목록 = 결과;
                 알림(`증빙 올리는 중 ${++끝}/${선택증빙.length}`);
               }
@@ -794,6 +947,7 @@
       function 새로작성() {
         수정중번호 = '';
         전환원문서 = '';
+        현재줄 = 0; 고치는중 = false;
         const 폼 = document.getElementById('품의서');
         폼.reset();
         ['품의일자', '지급일자', '지급기한'].forEach((칸) => { 폼.elements[칸].value = 오늘; });
@@ -838,7 +992,7 @@
         const 안내 = document.getElementById('반려안내');
         안내.hidden = !(문서.상태 === '반려' && 문서.반려사유);
         안내.textContent = `반려 사유: ${문서.반려사유 || ''}\n고칠 줄의 [고치기]를 눌러 그 부분만 고친 뒤 [저장하고 결재 올리기]를 누르세요.`;
-        단계보이기(문서.상태 === '반려' ? 9 : 2); // 반려된 문서는 고칠 곳만 찾도록 확인 화면에서 시작
+        단계보이기(번호('확인')); // 불러온 문서는 확인 화면에서 시작하고 고칠 곳만 [고치기]
         window.scrollTo(0, 0);
       }
 
