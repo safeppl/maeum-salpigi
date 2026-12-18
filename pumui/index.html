@@ -101,6 +101,7 @@
       .큰버튼.주 small { color: #dbe4ff; }
       #내서명버튼 { margin: 4px 0 12px; padding: 6px 14px; border: 1px solid var(--선); border-radius: 999px; background: #fff; color: var(--보조); font-size: 13px; }
       #확인요약 .줄 { padding: 4px 0; }
+      .알림줄 { background: #e8f5e9; color: #1b5e20; border-radius: 12px; padding: 12px 14px; font-weight: 600; margin: 0 0 4px; }
       .작성머리 { display: flex; justify-content: space-between; align-items: center; }
       .글자버튼 { background: none; border: 0; color: var(--보조); padding: 10px 4px; margin: 0; font-size: 15px; }
       .진행바 { height: 6px; border-radius: 3px; background: var(--선); overflow: hidden; }
@@ -172,6 +173,7 @@
     <div id="작성버튼줄">
       <div id="시작화면">
         <h2 class="큰질문">무엇을 작성할까요?</h2>
+        <p id="승인품의알림" class="알림줄" hidden></p>
         <button type="button" class="큰버튼" id="품의작성버튼" onclick="작성열기('품의서')">📝 품의서<small>돈을 쓰기 전에 미리 승인받는 문서</small></button>
         <button type="button" class="큰버튼" id="지출작성버튼" onclick="지출시작()">🧾 지출결의서<small>쓴 비용을 청구·정산하는 문서 (교통비 청구 등)</small></button>
         <p class="확인" id="작성안내"></p>
@@ -538,7 +540,7 @@
       /** 탭 이름 옆에 해야 할 일 건수를 붙인다. */
       function 탭수표시(이름, 건수) {
         const b = document.querySelector(`#탭바 button[data-탭="${이름}"]`);
-        const 글 = { 결재함: '결재함', 내문서: '내 문서' }[이름];
+        const 글 = { 작성: '작성', 결재함: '결재함', 내문서: '내 문서' }[이름];
         b.replaceChildren(document.createTextNode(글));
         if (건수) b.append(요소('span', String(건수), '수'));
       }
@@ -1519,6 +1521,12 @@
         document.getElementById('결재함영역').hidden = !결재함보임;
         document.querySelector('#탭바 button[data-탭="결재함"]').hidden = !결재함보임;
         탭수표시('결재함', 결과.결재할문서.length);
+        // 승인된 품의(아직 지출결의서로 정산 안 한 것)를 시작 화면과 [작성] 탭에 알린다
+        const 정산할품의 = 내역할 === '청구자' ? 0 : 결과.내문서.filter((d) => d.지출전환가능).length;
+        탭수표시('작성', 정산할품의);
+        const 알림줄 = document.getElementById('승인품의알림');
+        알림줄.hidden = !정산할품의;
+        알림줄.textContent = `✅ 승인된 품의 ${정산할품의}건이 있습니다. 아래 [지출결의서]를 눌러 정산 문서를 만드세요.`;
         탭수표시('내문서', 결과.내문서.filter((d) => d.상태 === '반려' && d.가능동작.includes('수정')).length);
         if (!첫탭정함 && !작성영역있음() && document.getElementById('품의선택영역').hidden) {
           첫탭정함 = true;
