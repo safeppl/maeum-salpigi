@@ -76,8 +76,12 @@
       #품의서 .단계 > table { display: block; overflow-x: auto; }
       .단계 h3 { font-size: 15px; margin: 12px 0 6px; }
       #증빙고른목록 > div { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 13px; }
-      #작성버튼줄 { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      #작성버튼줄 button { margin: 0; }
+      #작성버튼줄 { margin-top: 16px; }
+      .큰질문 { font-size: 20px; margin: 16px 0 12px; }
+      .큰버튼, .큰선택들 button { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 0; padding: 18px 16px; font-size: 18px; text-align: left; border: 2px solid #345; border-radius: 12px; background: #fff; color: #234; }
+      .큰버튼[hidden] { display: none; }
+      .큰버튼 small { display: block; margin-top: 4px; font-size: 13px; font-weight: normal; color: #667; }
+      .큰선택들 button.지금 { background: #345; color: #fff; }
       #서명창 .버튼줄 { display: flex; flex-wrap: wrap; gap: 8px; }
     </style>
   </head>
@@ -127,10 +131,18 @@
     </div>
     <div class="탭면" id="탭-작성">
     <div id="작성버튼줄">
-      <button type="button" id="품의작성버튼" onclick="작성열기('품의서')">품의서 작성하기</button>
-      <button type="button" id="지출작성버튼" onclick="작성열기('직접지출')">지출결의서 바로 작성하기</button>
-      <button type="button" id="합침작성버튼" onclick="품의선택열기()">승인된 품의로 지출결의서 작성하기</button>
-      <span class="확인" id="작성안내"></span>
+      <div id="시작화면">
+        <h2 class="큰질문">무엇을 작성할까요?</h2>
+        <button type="button" class="큰버튼" id="품의작성버튼" onclick="작성열기('품의서')">📝 품의서<small>돈을 쓰기 전에 미리 승인받는 문서</small></button>
+        <button type="button" class="큰버튼" id="지출작성버튼" onclick="지출시작()">🧾 지출결의서<small>쓴 비용을 청구·정산하는 문서 (교통비 청구 등)</small></button>
+        <p class="확인" id="작성안내"></p>
+      </div>
+      <div id="지출종류화면" hidden>
+        <h2 class="큰질문">어떤 지출결의서인가요?</h2>
+        <button type="button" class="큰버튼" onclick="작성열기('직접지출')">바로 작성<small>품의 없이 바로 쓰는 지출 (교통비·차량유지비 등)</small></button>
+        <button type="button" class="큰버튼" id="합침작성버튼" onclick="품의선택열기()">승인된 품의로 작성<small>이미 승인받은 품의서를 근거로 정산</small></button>
+        <button type="button" onclick="지출종류닫기()">◀ 처음으로</button>
+      </div>
     </div>
     </div>
     <section id="품의선택영역" hidden>
@@ -157,33 +169,44 @@
         <p class="확인" id="증빙수정안내" hidden>이미 올린 증빙은 저장 후 '내 문서' 카드에서 고칠 수 있습니다. 여기서 고른 파일은 새로 추가됩니다.</p>
       </div>
       <div class="단계" data-단계="2" hidden>
-        <div class="칸">
-          <label>기관
-            <select name="기관" required onchange="결재선보기(this.value)">
-              <option value="">선택</option>
-            </select>
-          </label>
-          <label>사업명
-            <input name="사업명" list="사업목록" maxlength="50" required placeholder="목록에서 고르거나 직접 입력">
-            <datalist id="사업목록"></datalist>
-          </label>
-        </div>
+        <h3 class="큰질문">어느 기관의 문서인가요?</h3>
+        <select name="기관" required hidden data-큰="기관" onchange="결재선보기(this.value)">
+          <option value="">선택</option>
+        </select>
+        <div class="큰선택들" id="큰-기관"></div>
         <div id="결재선"></div>
       </div>
       <div class="단계" data-단계="3" hidden>
+        <h3 class="큰질문">어떤 사업인가요?</h3>
+        <input name="사업명" list="사업목록" maxlength="50" required placeholder="아래에서 고르거나 직접 입력">
+        <datalist id="사업목록"></datalist>
+        <div class="큰선택들" id="사업칩"></div>
+      </div>
+      <div class="단계" data-단계="4" hidden>
+        <h3 class="큰질문">날짜를 확인해 주세요</h3>
         <div class="칸">
           <label>품의일자 <input type="date" name="품의일자" required></label>
           <label>지급일자 <input type="date" name="지급일자" required></label>
           <label>지급기한 <input type="date" name="지급기한" required></label>
-          <label>지급방법
-            <select name="지급방법" required></select>
-          </label>
-          <label>부가세
-            <select name="부가세" required></select>
-          </label>
         </div>
       </div>
-      <div class="단계" data-단계="4" hidden>
+      <div class="단계" data-단계="5" hidden>
+        <h3 class="큰질문">어떻게 지급받나요?</h3>
+        <select name="지급방법" required hidden data-큰="지급방법"></select>
+        <div class="큰선택들" id="큰-지급방법"></div>
+      </div>
+      <div class="단계" data-단계="6" hidden>
+        <h3 class="큰질문">부가세는 어떻게 되나요?</h3>
+        <select name="부가세" required hidden data-큰="부가세"></select>
+        <div class="큰선택들" id="큰-부가세"></div>
+      </div>
+      <div class="단계" data-단계="7" hidden>
+        <h3 class="큰질문">무엇에 쓴 비용인가요?</h3>
+        <p class="확인">하나를 고르면 다음 화면에서 금액을 적습니다. 항목이 더 있으면 거기서 [+ 항목 추가]를 누르세요.</p>
+        <div class="큰선택들" id="계정칩"></div>
+      </div>
+      <div class="단계" data-단계="8" hidden>
+        <h3 class="큰질문">금액을 입력해 주세요</h3>
         <table>
           <thead><tr><th>항목(계정)</th><th>금액(원)</th><th>비고</th><th>재원</th><th></th></tr></thead>
           <tbody id="내역"></tbody>
@@ -191,7 +214,8 @@
         </table>
         <button type="button" onclick="줄추가()">+ 항목 추가</button>
       </div>
-      <div class="단계" data-단계="5" hidden>
+      <div class="단계" data-단계="9" hidden>
+        <h3 class="큰질문">확인하고 저장해 주세요</h3>
         <div id="확인요약"></div>
         <p class="확인">[저장하고 결재 올리기]를 누르면 서명을 한 뒤 저장되고, 바로 결재(검토 → 최종)가 시작됩니다.</p>
       </div>
@@ -318,10 +342,10 @@
         {
           {
             const 사용자 = 정보.사용자;
-            결재자인가 = 사용자.역할 !== '기안자';
+            결재자인가 = 사용자.역할 !== '기안자' && 사용자.역할 !== '청구자';
             내역할 = 사용자.역할;
-            document.getElementById('품의작성버튼').hidden = 내역할 === '최종결재자';
-            document.getElementById('작성안내').textContent = 내역할 === '최종결재자' ? '대표 계정은 품의서 없이 지출결의서만 작성합니다.' : '주유·주차·톨게이트(차량유지비) 등 전용 항목은 지출결의서로 바로 작성합니다.';
+            document.getElementById('품의작성버튼').hidden = 내역할 === '최종결재자' || 내역할 === '청구자';
+            document.getElementById('작성안내').textContent = 내역할 === '최종결재자' ? '대표 계정은 품의서 없이 지출결의서만 작성합니다.' : 내역할 === '청구자' ? '교통비 등 비용 청구는 지출결의서를 눌러 작성하세요.' : '주유·주차·톨게이트(차량유지비) 등 전용 항목은 지출결의서로 바로 작성합니다.';
             const 목록관리자 = 사용자.역할 === '검토자' || 사용자.역할 === '관리자';
             document.getElementById('목록관리').hidden = !목록관리자;
             document.querySelector('#탭바 button[data-탭="목록관리"]').hidden = !목록관리자;
@@ -389,7 +413,7 @@
       /** 작성 종류에 맞는 항목(계정) 선택지: 품의서는 전용 항목 제외, 바로 지출은 전용 항목만(대표는 전체), 기존 문서 수정은 전체. */
       function 계정선택지(목록) {
         const 전용 = 목록.지출전용목록 || [];
-        if (작성종류 === '직접지출') return 내역할 === '최종결재자' ? 목록.계정목록 : 목록.계정목록.filter((v) => 전용.includes(v));
+        if (작성종류 === '직접지출') return 내역할 === '최종결재자' || 내역할 === '청구자' ? 목록.계정목록 : 목록.계정목록.filter((v) => 전용.includes(v));
         if (작성종류 === '품의서') return 목록.계정목록.filter((v) => !전용.includes(v));
         return 목록.계정목록;
       }
@@ -464,7 +488,7 @@
       }
 
       // ── 단계별 작성 ── 증빙 → 기관·사업명 → 날짜·방법 → 항목 → 확인·서명·저장(저장하면 바로 결재 시작)
-      const 단계이름 = ['증빙', '기관·사업명', '날짜·지급방법', '항목·금액', '확인'];
+      const 단계이름 = ['증빙', '기관', '사업명', '날짜', '지급방법', '부가세', '항목', '금액', '확인'];
       let 현재단계 = 1;
       let 작성종류 = '품의서'; // '품의서' | '직접지출'(품의 없이 지출결의서) | '수정'(기존 문서)
       let 선택증빙 = [];
@@ -474,28 +498,75 @@
         현재단계 = n;
         document.querySelectorAll('#품의서 .단계').forEach((el) => { el.hidden = Number(el.dataset.단계) !== n; });
         document.getElementById('단계표시').replaceChildren(...단계이름.map((이름, i) => {
-          const 칩 = 요소('button', `${i + 1} ${이름}`, i + 1 === n ? '지금' : '');
+          const 칩 = 요소('button', i + 1 === n ? `${i + 1}/${단계이름.length} ${이름}` : String(i + 1), i + 1 === n ? '지금' : '');
           칩.type = 'button'; 칩.style.cssText = ''; 칩.onclick = () => 단계보이기(i + 1); // 눌러서 바로 이동(저장 때 전체 검사)
           return 칩;
         }));
         document.getElementById('이전버튼').hidden = n === 1;
         document.getElementById('다음버튼').hidden = n === 단계이름.length;
         document.getElementById('저장버튼').hidden = n !== 단계이름.length;
+        if (n === 2) 큰선택그리기('기관');
+        if (n === 3) 사업칩그리기();
+        if (n === 5) 큰선택그리기('지급방법');
+        if (n === 6) 큰선택그리기('부가세');
+        if (n === 7) 계정칩그리기();
         if (n === 단계이름.length) 확인요약그리기();
       }
+      /** 선택 칸(select)을 큰 버튼으로 보여 준다. 고르면 값이 select에 들어가고 바로 다음 화면으로 간다. */
+      function 큰선택그리기(이름) {
+        const 칸 = document.getElementById('품의서').elements[이름];
+        document.getElementById('큰-' + 이름).replaceChildren(...[...칸.options].filter((o) => o.value).map((o) => {
+          const 버튼 = 요소('button', o.text, o.value === 칸.value ? '지금' : ''); 버튼.type = 'button';
+          버튼.onclick = () => { 칸.value = o.value; 칸.dispatchEvent(new Event('change')); 다음단계(); };
+          return 버튼;
+        }));
+      }
+      function 사업칩그리기() {
+        const 칸 = document.getElementById('품의서').elements['사업명'];
+        document.getElementById('사업칩').replaceChildren(...[...document.querySelectorAll('#사업목록 option')].map((o) => {
+          const 버튼 = 요소('button', o.value, o.value === 칸.value ? '지금' : ''); 버튼.type = 'button';
+          버튼.onclick = () => { 칸.value = o.value; 다음단계(); };
+          return 버튼;
+        }));
+      }
+      /** 첫 줄의 항목(계정) 선택지를 큰 버튼으로. 교통비(여비교통비)를 맨 위에 둔다. */
+      function 계정칩그리기() {
+        const 칸 = 표.rows[0].querySelector('[data-칸="계정"]');
+        const 이름들 = [...칸.options].map((o) => o.value).filter(Boolean).sort((a, b) => (b === '여비교통비') - (a === '여비교통비'));
+        document.getElementById('계정칩').replaceChildren(...이름들.map((이름) => {
+          const 버튼 = 요소('button', 이름 === '여비교통비' ? '여비교통비 (교통비)' : 이름, 이름 === 칸.value ? '지금' : ''); 버튼.type = 'button';
+          버튼.onclick = () => { 칸.value = 이름; 다음단계(); };
+          return 버튼;
+        }));
+      }
       function 단계입력검사(n) {
-        const 칸들 = document.querySelectorAll(`#품의서 .단계[data-단계="${n}"] input, #품의서 .단계[data-단계="${n}"] select`);
-        return [...칸들].every((el) => el.reportValidity());
+        const 단계 = document.querySelector(`#품의서 .단계[data-단계="${n}"]`);
+        const 빈것 = [...단계.querySelectorAll('select[data-큰]')].find((el) => !el.value); // 큰 버튼으로 고르는 칸은 숨겨져 있어 직접 안내
+        if (빈것) { 알림띄우기(`${빈것.name}을(를) 골라 주세요.`); return false; }
+        if (n === 7 && !표.rows[0].querySelector('[data-칸="계정"]').value) { 알림띄우기('항목을 골라 주세요.'); return false; }
+        return [...단계.querySelectorAll('input, select:not([data-큰])')].every((el) => el.reportValidity());
       }
       function 다음단계() { if (단계입력검사(현재단계)) 단계보이기(현재단계 + 1); }
       function 이전단계() { if (현재단계 > 1) 단계보이기(현재단계 - 1); }
       function 전체검사() {
-        for (let n = 2; n <= 4; n++) { 단계보이기(n); if (!단계입력검사(n)) return false; }
+        for (let n = 2; n <= 8; n++) { 단계보이기(n); if (!단계입력검사(n)) return false; }
         단계보이기(단계이름.length);
         return true;
       }
 
+      /** '지출결의서' 큰 버튼: 승인된 품의가 있고 청구자가 아니면 '바로 작성 / 품의로 작성'을 먼저 묻는다. */
+      function 지출시작() {
+        const 후보 = (최근결재함 ? 최근결재함.내문서 : []).filter((d) => d.지출전환가능);
+        if (내역할 === '청구자' || !후보.length) return 작성열기('직접지출');
+        document.getElementById('시작화면').hidden = true;
+        document.getElementById('지출종류화면').hidden = false;
+      }
+      function 지출종류닫기() {
+        document.getElementById('시작화면').hidden = false;
+        document.getElementById('지출종류화면').hidden = true;
+      }
       function 작성열기(종류) {
+        지출종류닫기();
         document.getElementById('품의선택영역').hidden = true;
         작성종류 = 종류;
         if (목록현재) 목록적용(목록현재);
@@ -642,10 +713,12 @@
         const 칸 = document.getElementById('확인요약');
         const 합계 = 입력.내역.reduce((합, 줄) => 합 + (Number(줄.금액) || 0), 0);
         const 줄들 = [
-          [`${입력.기관} · ${입력.사업명}`, 2],
-          [`품의일자 ${입력.품의일자} · 지급일자 ${입력.지급일자} · 지급기한 ${입력.지급기한}`, 3],
-          [`지급방법 ${입력.지급방법} · 부가세 ${입력.부가세}`, 3],
-          ...입력.내역.map((줄, i) => [`${i + 1}. ${줄.계정} · ${원(줄.금액)}${줄.비고 ? ' · ' + 줄.비고 : ''} · ${줄.재원}`, 4]),
+          [`${입력.기관}`, 2],
+          [`${입력.사업명}`, 3],
+          [`품의일자 ${입력.품의일자} · 지급일자 ${입력.지급일자} · 지급기한 ${입력.지급기한}`, 4],
+          [`지급방법 ${입력.지급방법}`, 5],
+          [`부가세 ${입력.부가세}`, 6],
+          ...입력.내역.map((줄, i) => [`${i + 1}. ${줄.계정} · ${원(줄.금액)}${줄.비고 ? ' · ' + 줄.비고 : ''} · ${줄.재원}`, 8]),
           [`합계 ${원(합계)}`, 0],
           [`새로 올릴 증빙 ${선택증빙.length}개`, 1],
           [document.getElementById('결재선').textContent, 0],
@@ -765,7 +838,7 @@
         const 안내 = document.getElementById('반려안내');
         안내.hidden = !(문서.상태 === '반려' && 문서.반려사유);
         안내.textContent = `반려 사유: ${문서.반려사유 || ''}\n고칠 줄의 [고치기]를 눌러 그 부분만 고친 뒤 [저장하고 결재 올리기]를 누르세요.`;
-        단계보이기(문서.상태 === '반려' ? 5 : 2); // 반려된 문서는 고칠 곳만 찾도록 확인 화면에서 시작
+        단계보이기(문서.상태 === '반려' ? 9 : 2); // 반려된 문서는 고칠 곳만 찾도록 확인 화면에서 시작
         window.scrollTo(0, 0);
       }
 
